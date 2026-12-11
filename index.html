@@ -47,7 +47,6 @@
         <button id="logout-btn" onclick="logout()" class="hidden" style="margin-top:6px; background:#dc2626; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700;">Logout</button>
       </div>
     </div>
-    <!-- LOGIN & REGISTER SECTION -->
     <div id="auth-section" class="card">
       <div class="tabs">
         <button id="tab-login" class="tab active" onclick="switchAuth('login')">Login</button>
@@ -57,7 +56,7 @@
       <div id="login-form">
         <input id="login-phone" type="tel" placeholder="Mobile Number" />
         <input id="login-pass" type="password" placeholder="Password" />
-        <button class="btn btn-gold" onclick="handleLogin()">Login Now</button>
+        <button id="login-submit-btn" class="btn btn-gold" onclick="handleLogin()">Login Now</button>
         <div style="display:flex; justify-content:flex-start; margin-top:12px; font-size:13px;">
           <a onclick="openPinModal()" style="color:#fbbf24; cursor:pointer;">Forgot Password? (Use PIN)</a>
         </div>
@@ -81,17 +80,15 @@
           <option value="agent">Register as Agent</option>
         </select>
         <input id="reg-ref" type="text" placeholder="Agent Reference ID (Optional)" style="text-transform:uppercase;" />
-        <button class="btn btn-gold" onclick="handleRegister()">Create Account</button>
+        <button id="reg-submit-btn" class="btn btn-gold" onclick="handleRegister()">Create Account</button>
       </div>
     </div>
 
-    <!-- MAIN NAVIGATION TABS (EXCHANGE DESK vs HISTORY) -->
     <div id="main-nav-tabs" class="tabs hidden" style="background:#0f172a; padding:6px; border-radius:12px; border:1px solid #1e293b;">
       <button id="nav-desk-btn" class="tab active" onclick="switchMainTab('desk')">💱 Exchange Desk</button>
       <button id="nav-hist-btn" class="tab" onclick="switchMainTab('history')">📜 History</button>
     </div>
 
-    <!-- HISTORY TAB VIEW (HIDDEN BY DEFAULT UNTIL CLICKED) -->
     <div id="history-tab-section" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <div id="history-title" style="font-size:14px; color:#fbbf24; font-weight:900;">📜 MY DEPOSIT HISTORY</div>
@@ -99,7 +96,6 @@
       </div>
       <div id="my-history-list" style="color:#9ca3af; font-size:13px;">Loading history...</div>
     </div>
-    <!-- SCREEN 1: EXCHANGE DESK -->
     <div id="step1-section" class="hidden">
       <div id="agent-ref-card" class="card hidden" style="border-color:#fbbf24;">
         <div style="font-size:12px; color:#fbbf24; font-weight:800; margin-bottom:4px;">Your Unique Agent Reference ID: <span id="agent-ref-code" style="color:#34d399; font-size:15px;">AG-000000</span></div>
@@ -169,7 +165,6 @@
       </div>
     </div>
 
-    <!-- SCREEN 2: SCAN QR & UPLOAD SLIP -->
     <div id="step2-section" class="card hidden">
       <button onclick="backToStep1()" style="background:#1e293b; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:12px; margin-bottom:12px;">← Back to Edit Details</button>
       <div style="font-size:12px; color:#9ca3af; font-weight:800; margin-bottom:10px;">STEP 2: SCAN QR / SEND USDT (TRC-20)</div>
@@ -194,7 +189,6 @@
       <button id="submit-order-btn" class="btn" onclick="submitOrder()">✅ Submit Receipt & Generate Token</button>
     </div>
 
-    <!-- SCREEN 3: ORDER SUBMITTED -->
     <div id="step3-section" class="card hidden" style="text-align:center; background:#06281e; border-color:#10b981;">
       <h2 style="margin:6px 0 12px;">🎉 Order Submitted!</h2>
       <div id="s3-timer" style="display:inline-block; background:#3f2e06; border:1px solid #f59e0b; color:#fbbf24; padding:7px 16px; border-radius:20px; font-weight:800; font-size:14px; margin-bottom:14px;">⏳ Settlement Timer: 59:59</div>
@@ -213,7 +207,6 @@
     </div>
   </div>
 
-  <!-- FORGOT PASSWORD MODAL -->
   <div id="pin-modal" class="modal hidden">
     <div class="card" style="width:100%; max-width:360px;">
       <h3 style="margin:0 0 12px; color:#fbbf24;">Reset Password via PIN</h3>
@@ -225,52 +218,92 @@
     </div>
   </div>
   <script>
-    const SHARED_CLOUD = "https://kvdb" + ".io/A2x9QianLinkVip99/db";
-    const defaultDB = {
-      cfg: {
-        deskOpen: true,
-        rGaming: 106, mGaming: 500,
-        rStock: 117, mStock: 1000,
-        rMix: 127, mMix: 2000,
-        rRed: 145, mRed: 2500,
-        trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
-        tgLink: 'https://t.me',
-        botToken: '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY',
-        chatId: '8956956503',
-        qrImg: ''
-      },
-      users: [],
-      orders: []
+    const BOT_TOKEN = '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
+    const CHAT_ID = '8956956503';
+    const TG_BASE = ['https://api', '.telegram.org/bot'].join('');
+
+    const defaultCfg = {
+      deskOpen: true,
+      rGaming: 106, mGaming: 500,
+      rStock: 117, mStock: 1000,
+      rMix: 127, mMix: 2000,
+      rRed: 145, mRed: 2500,
+      trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
+      tgLink: 'https://t.me',
+      botToken: BOT_TOKEN,
+      chatId: CHAT_ID,
+      qrImg: ''
     };
 
-    let db = JSON.parse(localStorage.getItem('ql_db') || JSON.stringify(defaultDB));
+    let db = JSON.parse(localStorage.getItem('ql_db') || JSON.stringify({ cfg: defaultCfg, users: [], orders: [] }));
+    db.cfg = Object.assign({}, defaultCfg, db.cfg || {});
     let currentCat = 'gaming';
     let timerInterval = null;
 
-    async function syncFromCloud() {
-      try {
-        const res = await fetch(SHARED_CLOUD + '?t=' + Date.now());
-        if (res.ok) {
-          const remote = await res.json();
-          if (remote && remote.cfg) {
-            db = Object.assign({}, defaultDB, remote);
-            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
-            try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
-          }
-        }
-      } catch (e) {}
-      applyLiveSettings();
+    function saveLocal() {
+      try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
     }
 
-    async function pushToCloud() {
-      try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
+    async function getTgFileUrl(fileId, token) {
       try {
-        await fetch(SHARED_CLOUD, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(db)
-        });
-      } catch (e) {}
+        const r = await fetch(TG_BASE + token + '/getFile?file_id=' + fileId);
+        const j = await r.json();
+        if (j.ok && j.result && j.result.file_path) {
+          return ['https://api', '.telegram.org/file/bot', token, '/', j.result.file_path].join('');
+        }
+      } catch(e) {}
+      return '';
+    }
+
+    async function syncFromTelegram() {
+      const b = db.cfg.botToken || BOT_TOKEN;
+      try {
+        const res = await fetch(TG_BASE + b + '/getUpdates?limit=100');
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.result)) {
+          for (const upd of data.result) {
+            const msg = upd.message || upd.channel_post;
+            if (!msg) continue;
+            const txt = msg.caption || msg.text || '';
+
+            if (txt.startsWith('#QLCFG ')) {
+              try {
+                const parsedCfg = JSON.parse(txt.replace('#QLCFG ', ''));
+                db.cfg = Object.assign({}, db.cfg, parsedCfg);
+              } catch(e) {}
+            } else if (txt.startsWith('#QLUSR ')) {
+              try {
+                const u = JSON.parse(txt.replace('#QLUSR ', ''));
+                const uIdx = db.users.findIndex(x => x.phone === u.phone);
+                if (uIdx === -1) db.users.push(u);
+                else db.users[uIdx] = u;
+              } catch(e) {}
+            } else if (txt.includes('#QLORD ')) {
+              try {
+                const ord = JSON.parse(txt.split('#QLORD ')[1]);
+                if (msg.photo && msg.photo.length) {
+                  ord.usdtFileId = msg.photo[msg.photo.length - 1].file_id;
+                }
+                const oIdx = db.orders.findIndex(x => x.token === ord.token);
+                if (oIdx === -1) db.orders.push(ord);
+              } catch(e) {}
+            } else if (txt.includes('#QLPAID ')) {
+              try {
+                const token = txt.split('#QLPAID ')[1].trim().split(/\s+/)[0];
+                const oIdx = db.orders.findIndex(x => x.token === token);
+                if (oIdx !== -1) {
+                  db.orders[oIdx].status = 'PAID';
+                  if (msg.photo && msg.photo.length) {
+                    db.orders[oIdx].paidFileId = msg.photo[msg.photo.length - 1].file_id;
+                  }
+                }
+              } catch(e) {}
+            }
+          }
+          saveLocal();
+        }
+      } catch(e) {}
+      applyLiveSettings();
     }
 
     function applyLiveSettings() {
@@ -280,7 +313,6 @@
       badge.textContent = c.deskOpen ? '● LIVE' : '● CLOSED';
       badge.style.color = c.deskOpen ? '#34d399' : '#f87171';
     }
-
     const urlRef = new URLSearchParams(window.location.search).get('ref');
     if (urlRef) localStorage.setItem('ql_ref', urlRef.toUpperCase());
 
@@ -293,7 +325,9 @@
     }
 
     async function handleRegister() {
-      await syncFromCloud();
+      const btn = document.getElementById('reg-submit-btn');
+      btn.disabled = true; btn.textContent = 'Creating Account...';
+      await syncFromTelegram();
       const name = document.getElementById('reg-name').value.trim();
       const phone = document.getElementById('reg-phone').value.trim();
       const pass = document.getElementById('reg-pass').value.trim();
@@ -301,8 +335,14 @@
       const role = document.getElementById('reg-role').value;
       const ref = document.getElementById('reg-ref').value.trim().toUpperCase() || 'DIRECT';
 
-      if (!name || !phone || !pass || pin.length < 4) return alert('Fill all fields & 4-6 digit Security PIN.');
-      if (db.users.some(u => u.phone === phone)) return alert('Mobile already registered!');
+      if (!name || !phone || !pass || pin.length < 4) {
+        btn.disabled = false; btn.textContent = 'Create Account';
+        return alert('Fill all fields & 4-6 digit Security PIN.');
+      }
+      if (db.users.some(u => u.phone === phone)) {
+        btn.disabled = false; btn.textContent = 'Create Account';
+        return alert('Mobile already registered!');
+      }
 
       const prefix = role === 'agent' ? 'AG-' : 'QL-';
       const newUser = {
@@ -310,16 +350,31 @@
         name: name, phone: phone, pass: pass, pin: pin, role: role, referredBy: ref
       };
       db.users.push(newUser);
-      await pushToCloud();
+      saveLocal();
+
+      const b = db.cfg.botToken || BOT_TOKEN;
+      const c = db.cfg.chatId || CHAT_ID;
+      try {
+        await fetch(TG_BASE + b + '/sendMessage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: c, text: '#QLUSR ' + JSON.stringify(newUser) })
+        });
+      } catch(e) {}
+
       localStorage.setItem('ql_current_user', JSON.stringify(newUser));
+      btn.disabled = false; btn.textContent = 'Create Account';
       initExchange(newUser);
     }
 
     async function handleLogin() {
-      await syncFromCloud();
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true; btn.textContent = 'Logging in...';
+      await syncFromTelegram();
       const phone = document.getElementById('login-phone').value.trim();
       const pass = document.getElementById('login-pass').value.trim();
       const user = db.users.find(u => u.phone === phone && u.pass === pass);
+      btn.disabled = false; btn.textContent = 'Login Now';
       if (!user) return alert('Wrong Mobile or Password!');
       localStorage.setItem('ql_current_user', JSON.stringify(user));
       initExchange(user);
@@ -369,20 +424,19 @@
     }
 
     async function refreshHistory() {
-      await syncFromCloud();
-      const savedUser = localStorage.getItem('ql_current_user');
-      if (savedUser) renderMyHistory(JSON.parse(savedUser));
-    }
-
-    function renderMyHistory(user) {
       const box = document.getElementById('my-history-list');
-      const allOrders = db.orders || [];
-      let myOrders = [];
+      box.innerHTML = 'Syncing live status...';
+      await syncFromTelegram();
+      const savedUser = localStorage.getItem('ql_current_user');
+      if (!savedUser) return;
+      const user = JSON.parse(savedUser);
+      const b = db.cfg.botToken || BOT_TOKEN;
 
+      let myOrders = [];
       if (user.role === 'agent') {
-        myOrders = allOrders.filter(o => o.clientId === user.id || o.agentId === user.id || (o.agentInfo && o.agentInfo.includes(user.id)));
+        myOrders = db.orders.filter(o => o.clientId === user.id || o.agentId === user.id || (o.agentInfo && o.agentInfo.includes(user.id)));
       } else {
-        myOrders = allOrders.filter(o => o.clientId === user.id || o.clientPhone === user.phone);
+        myOrders = db.orders.filter(o => o.clientId === user.id || o.clientPhone === user.phone);
       }
 
       if (!myOrders.length) {
@@ -390,21 +444,19 @@
         return;
       }
 
+      for (const o of myOrders) {
+        if (o.status === 'PAID' && o.paidFileId && !o.paidSlipUrl) {
+          o.paidSlipUrl = await getTgFileUrl(o.paidFileId, b);
+        }
+      }
+      saveLocal();
+
       box.innerHTML = myOrders.slice().reverse().map(o => {
         const dt = o.createdAt ? new Date(o.createdAt).toLocaleString() : '';
         const isTeam = user.role === 'agent' && o.clientId !== user.id;
-        return `
-          <div class="hist-item" style="border-color:${o.status==='PAID'?'#10b981':'#f59e0b'};">
-            <div style="display:flex; justify-content:space-between;">
-              <b style="color:#fbbf24;">${o.token}</b>
-              <span style="font-weight:800; color:${o.status==='PAID'?'#10b981':'#f59e0b'};">${o.status}</span>
-            </div>
-            ${isTeam ? `<div style="color:#38bdf8;"><b>Client:</b> ${o.clientName} (${o.clientId})</div>` : ''}
-            <div><b>${o.fundName}:</b> ${o.usdt} USDT → <b style="color:#34d399;">₹${o.inr}</b></div>
-            <div style="font-size:11px; color:#9ca3af;">${dt}</div>
-            ${o.status === 'PAID' && o.paidSlip ? `<img src="${o.paidSlip}" style="width:100%; max-height:130px; object-fit:contain; border-radius:6px; margin-top:6px; border:1px solid #10b981;" />` : ''}
-          </div>
-        `;
+        const cLine = isTeam ? '<div style="color:#38bdf8;"><b>Client:</b> ' + o.clientName + ' (' + o.clientId + ')</div>' : '';
+        const pImg = (o.status === 'PAID' && o.paidSlipUrl) ? '<img src="' + o.paidSlipUrl + '" style="width:100%; max-height:150px; object-fit:contain; border-radius:6px; margin-top:6px; border:1px solid #10b981;" />' : '';
+        return '<div class="hist-item" style="border-color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#fbbf24;">' + o.token + '</b><span style="font-weight:800; color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';">' + o.status + '</span></div>' + cLine + '<div><b>' + o.fundName + ':</b> ' + o.usdt + ' USDT → <b style="color:#34d399;">₹' + o.inr + '</b></div><div style="font-size:11px; color:#9ca3af;">' + dt + '</div>' + pImg + '</div>';
       }).join('');
     }
     function getCatDetails(cat) {
@@ -453,7 +505,7 @@
       const qrImgEl = document.getElementById('s2-qr-img');
       if (c.qrImg) {
         qrImgEl.src = c.qrImg;
-      } else {
+      } else if (typeof QRCode !== 'undefined') {
         const tmpDiv = document.createElement('div');
         new QRCode(tmpDiv, { text: c.trcAddr, width: 180, height: 180 });
         setTimeout(() => {
@@ -470,6 +522,7 @@
       document.getElementById('step2-section').classList.add('hidden');
       document.getElementById('step1-section').classList.remove('hidden');
     }
+
     function previewSlip(inp) {
       const img = document.getElementById('usdt-slip-preview');
       if (inp.files && inp.files[0]) {
@@ -481,7 +534,7 @@
       }
     }
 
-    function submitOrder() {
+    async function submitOrder() {
       const file = document.getElementById('usdt-slip-file').files[0];
       if (!file) return alert('Please upload Payment Receipt Screenshot first!');
 
@@ -489,78 +542,58 @@
       btn.disabled = true;
       btn.textContent = '⏳ Submitting... Please wait';
 
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = async function() {
-          await syncFromCloud();
-          const canvas = document.createElement('canvas');
-          const scale = img.width > 420 ? (420 / img.width) : 1;
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const slipData = canvas.toDataURL('image/jpeg', 0.6);
+      const d = getCatDetails(currentCat);
+      const usdt = Number(document.getElementById('usdt-input').value);
+      const inr = (usdt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const token = 'QL-' + Math.floor(100000 + Math.random() * 900000);
+      const user = JSON.parse(localStorage.getItem('ql_current_user') || '{}');
+      const refAgent = db.users.find(u => u.id === user.referredBy);
+      const agentId = user.role === 'agent' ? user.id : (user.referredBy || 'DIRECT');
+      const agentText = user.role === 'agent'
+        ? (user.name + ' (' + user.id + ' - Self Agent)')
+        : (refAgent ? (refAgent.name + ' (' + refAgent.id + ')') : (user.referredBy || 'DIRECT'));
 
-          const d = getCatDetails(currentCat);
-          const usdt = Number(document.getElementById('usdt-input').value);
-          const inr = (usdt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          const token = 'QL-' + Math.floor(100000 + Math.random() * 900000);
-          const user = JSON.parse(localStorage.getItem('ql_current_user') || '{}');
-          const refAgent = db.users.find(u => u.id === user.referredBy);
-          const agentId = user.role === 'agent' ? user.id : (user.referredBy || 'DIRECT');
-          const agentText = user.role === 'agent'
-            ? (user.name + ' (' + user.id + ' - Self Agent)')
-            : (refAgent ? (refAgent.name + ' (' + refAgent.id + ')') : (user.referredBy || 'DIRECT'));
-
-          const order = {
-            token: token, status: 'PENDING', createdAt: Date.now(),
-            clientId: user.id || 'GUEST', clientName: user.name || 'User', clientPhone: user.phone || 'N/A',
-            agentId: agentId, agentInfo: agentText,
-            fundName: d.name, usdt: usdt, inr: inr,
-            holder: document.getElementById('bank-holder').value.trim(),
-            acc: document.getElementById('bank-acc').value.trim(),
-            ifsc: document.getElementById('bank-ifsc').value.trim().toUpperCase(),
-            usdtSlip: slipData, paidSlip: ''
-          };
-
-          db.orders.push(order);
-          await pushToCloud();
-
-          const bToken = db.cfg.botToken || '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
-          const cId = db.cfg.chatId || '8956956503';
-          if (bToken && cId) {
-            const msg = `🚨 NEW USDT ORDER (${token})\n\n` +
-              `👤 Client: ${order.clientName} (${order.clientPhone} / ${order.clientId})\n` +
-              `🤝 Agent: ${agentText}\n` +
-              `💰 Fund: ${d.name}\n` +
-              `💵 Amount: ${usdt} USDT → ₹${inr}\n\n` +
-              `🏦 Bank Details:\n` +
-              `• Name: ${order.holder}\n` +
-              `• A/C: ${order.acc}\n` +
-              `• IFSC: ${order.ifsc}`;
-
-            try {
-              const blob = await (await fetch(slipData)).blob();
-              const fd = new FormData();
-              fd.append('chat_id', cId);
-              fd.append('photo', blob, 'slip.jpg');
-              fd.append('caption', msg);
-              const tgApi = ['https://api', '.telegram.org/bot', bToken, '/sendPhoto'].join('');
-              fetch(tgApi, { method: 'POST', body: fd });
-            } catch (err) {}
-          }
-
-          document.getElementById('s3-token').textContent = token;
-          document.getElementById('s3-payout').textContent = '₹' + inr;
-          document.getElementById('step2-section').classList.add('hidden');
-          document.getElementById('step3-section').classList.remove('hidden');
-          startTimer(order.createdAt, 's3-timer');
-          btn.disabled = false;
-          btn.textContent = '✅ Submit Receipt & Generate Token';
-        };
-        img.src = e.target.result;
+      const order = {
+        token: token, status: 'PENDING', createdAt: Date.now(),
+        clientId: user.id || 'GUEST', clientName: user.name || 'User', clientPhone: user.phone || 'N/A',
+        agentId: agentId, agentInfo: agentText,
+        fundName: d.name, usdt: usdt, inr: inr,
+        holder: document.getElementById('bank-holder').value.trim(),
+        acc: document.getElementById('bank-acc').value.trim(),
+        ifsc: document.getElementById('bank-ifsc').value.trim().toUpperCase()
       };
-      reader.readAsDataURL(file);
+
+      const b = db.cfg.botToken || BOT_TOKEN;
+      const c = db.cfg.chatId || CHAT_ID;
+      const caption = '🚨 NEW USDT ORDER (' + token + ')\n' +
+        '👤 Client: ' + order.clientName + ' (' + order.clientPhone + ')\n' +
+        '🤝 Agent: ' + agentText + '\n' +
+        '💰 ' + d.name + ': ' + usdt + ' USDT → ₹' + inr + '\n' +
+        '🏦 ' + order.holder + ' | ' + order.acc + ' | ' + order.ifsc + '\n' +
+        '#QLORD ' + JSON.stringify(order);
+
+      try {
+        const fd = new FormData();
+        fd.append('chat_id', c);
+        fd.append('photo', file);
+        fd.append('caption', caption);
+        const res = await fetch(TG_BASE + b + '/sendPhoto', { method: 'POST', body: fd });
+        const j = await res.json();
+        if (j.ok && j.result.photo && j.result.photo.length) {
+          order.usdtFileId = j.result.photo[j.result.photo.length - 1].file_id;
+        }
+      } catch(e) {}
+
+      db.orders.push(order);
+      saveLocal();
+
+      document.getElementById('s3-token').textContent = token;
+      document.getElementById('s3-payout').textContent = '₹' + inr;
+      document.getElementById('step2-section').classList.add('hidden');
+      document.getElementById('step3-section').classList.remove('hidden');
+      startTimer(order.createdAt, 's3-timer');
+      btn.disabled = false;
+      btn.textContent = '✅ Submit Receipt & Generate Token';
     }
     function startTimer(startMs, elemId) {
       if (timerInterval) clearInterval(timerInterval);
@@ -597,7 +630,7 @@
     }
 
     async function checkTokenStatus() {
-      await syncFromCloud();
+      await syncFromTelegram();
       const t = document.getElementById('search-token-input').value.trim().toUpperCase();
       const box = document.getElementById('token-status-result');
       if (!t) return alert('Enter Token Number');
@@ -605,7 +638,10 @@
       if (!o) { box.innerHTML = '<div style="color:#f87171; font-size:13px;">Token not found!</div>'; return; }
 
       if (o.status === 'PAID') {
-        box.innerHTML = '<div style="background:#06281e; border:1px solid #10b981; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#10b981; font-weight:900; font-size:15px;">✅ STATUS: SUCCESS / PAID</div><div>Token: <b>' + o.token + '</b> | Payout: <b>₹' + o.inr + '</b></div><div style="margin-top:8px; font-size:12px; color:#d1fae5;">INR Payment Receipt:</div><img src="' + o.paidSlip + '" style="width:100%; max-height:180px; border-radius:8px; margin-top:6px;" /></div>';
+        const b = db.cfg.botToken || BOT_TOKEN;
+        if (o.paidFileId && !o.paidSlipUrl) o.paidSlipUrl = await getTgFileUrl(o.paidFileId, b);
+        const imgTag = o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" style="width:100%; max-height:180px; border-radius:8px; margin-top:6px;" />' : '';
+        box.innerHTML = '<div style="background:#06281e; border:1px solid #10b981; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#10b981; font-weight:900; font-size:15px;">✅ STATUS: SUCCESS / PAID</div><div>Token: <b>' + o.token + '</b> | Payout: <b>₹' + o.inr + '</b></div>' + imgTag + '</div>';
       } else {
         const elapsed = Math.floor((Date.now() - o.createdAt) / 1000);
         const rem = Math.max(0, 3600 - elapsed);
@@ -619,21 +655,32 @@
     function closePinModal() { document.getElementById('pin-modal').classList.add('hidden'); }
 
     async function resetPasswordWithPin() {
-      await syncFromCloud();
+      await syncFromTelegram();
       const phone = document.getElementById('fp-phone').value.trim();
       const pin = document.getElementById('fp-pin').value.trim();
       const newPass = document.getElementById('fp-newpass').value.trim();
       const idx = db.users.findIndex(u => u.phone === phone && u.pin === pin);
       if (idx === -1) return alert('Wrong Mobile or Security PIN!');
       db.users[idx].pass = newPass;
-      await pushToCloud();
+      saveLocal();
+
+      const b = db.cfg.botToken || BOT_TOKEN;
+      const c = db.cfg.chatId || CHAT_ID;
+      try {
+        await fetch(TG_BASE + b + '/sendMessage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: c, text: '#QLUSR ' + JSON.stringify(db.users[idx]) })
+        });
+      } catch(e) {}
+
       alert('Password Updated!');
       closePinModal();
     }
 
     function logout() { localStorage.removeItem('ql_current_user'); location.reload(); }
 
-    syncFromCloud().then(() => {
+    syncFromTelegram().then(() => {
       const savedUser = localStorage.getItem('ql_current_user');
       if (savedUser) initExchange(JSON.parse(savedUser));
     });
