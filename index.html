@@ -6,6 +6,8 @@
   <title>QIANLINK USDT ⇄ INR PRO</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     body { margin: 0; background: #070b12; color: #fff; min-height: 100vh; padding: 14px; display: flex; flex-direction: column; align-items: center; }
@@ -213,7 +215,8 @@
     </div>
   </div>
   <script>
-    const CLOUD_API = ['https://json', 'https://blob.com'].join('');
+   const CLOUD_API = "https://json" + "blob.com/api/jsonBlob";
+
     const defaultDB = {
       cfg: {
         deskOpen: true,
@@ -430,8 +433,18 @@
       document.getElementById('s2-inr').textContent = '₹' + inr;
       document.getElementById('s2-trc-addr').value = c.trcAddr;
 
-      const qrApi = ['https://api.qr', 'https://server.com'].join('');
-      document.getElementById('s2-qr-img').src = c.qrImg || (qrApi + encodeURIComponent(c.trcAddr));
+     const qrImgEl = document.getElementById('s2-qr-img');
+if (c.qrImg) {
+  qrImgEl.src = c.qrImg;
+} else {
+  const tmpDiv = document.createElement('div');
+  new QRCode(tmpDiv, { text: c.trcAddr, width: 180, height: 180 });
+  setTimeout(() => {
+    const cvs = tmpDiv.querySelector('canvas');
+    if (cvs) qrImgEl.src = cvs.toDataURL('image/png');
+  }, 50);
+}
+
 
       document.getElementById('step1-section').classList.add('hidden');
       document.getElementById('step2-section').classList.remove('hidden');
