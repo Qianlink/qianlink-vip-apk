@@ -78,17 +78,19 @@
           <option value="user">Register as User</option>
           <option value="agent">Register as Agent</option>
         </select>
-        <input id="reg-ref" type="text" placeholder="Agent Referral Code (Optional)" />
+        <input id="reg-ref" type="text" placeholder="Agent Reference ID (Optional)" style="text-transform:uppercase;" />
         <button class="btn btn-gold" onclick="handleRegister()">Create Account</button>
       </div>
     </div>
+
     <!-- SCREEN 1: EXCHANGE DESK -->
     <div id="step1-section" class="hidden">
       <div id="agent-ref-card" class="card hidden" style="border-color:#fbbf24;">
-        <div style="font-size:12px; color:#fbbf24; font-weight:800; margin-bottom:6px;">Your Agent Direct Referral Link:</div>
+        <div style="font-size:12px; color:#fbbf24; font-weight:800; margin-bottom:4px;">Your Unique Agent Reference ID: <span id="agent-ref-code" style="color:#34d399; font-size:15px;">AG-000000</span></div>
+        <div style="font-size:11px; color:#9ca3af; margin-bottom:6px;">Share either this Reference ID or your Direct Link with clients:</div>
         <div style="display:flex; gap:6px;">
           <input id="agent-link-box" type="text" readonly style="margin:0; font-size:12px;" />
-          <button onclick="copyText('agent-link-box', 'Agent Link Copied!')" style="background:#fbbf24; color:#000; border:none; border-radius:8px; padding:0 12px; font-weight:800;">Copy</button>
+          <button onclick="copyText('agent-link-box', 'Agent Direct Link Copied!')" style="background:#fbbf24; color:#000; border:none; border-radius:8px; padding:0 12px; font-weight:800;">Copy Link</button>
         </div>
       </div>
 
@@ -180,7 +182,7 @@
       <div id="s3-timer" style="display:inline-block; background:#3f2e06; border:1px solid #f59e0b; color:#fbbf24; padding:7px 16px; border-radius:20px; font-weight:800; font-size:14px; margin-bottom:14px;">⏳ Settlement Timer: 59:59</div>
 
       <div style="background:#070b12; border:1px solid #065f46; border-radius:10px; padding:12px; font-size:12px; color:#d1fae5; line-height:1.5; margin-bottom:14px;">
-        🙏 Please stay patient & relaxed. Your INR payout is under fast verification and will be credited to your bank account before the timer ends. You can also check your live status anytime on the home page using your token number.
+        🙏 Please stay patient &amp; relaxed. Your INR payout is under fast verification and will be credited to your bank account before the timer ends. You can also check your live status anytime on the home page using your token number.
       </div>
 
       <div style="background:#070b12; border:1px dashed #34d399; border-radius:12px; padding:14px; margin-bottom:12px;">
@@ -205,26 +207,66 @@
     </div>
   </div>
   <script>
-    const defaultCfg = {
-      deskOpen: true,
-      rGaming: 106, mGaming: 500,
-      rStock: 117, mStock: 1000,
-      rMix: 127, mMix: 2000,
-      rRed: 145, mRed: 2500,
-      trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
-      tgLink: 'https://t.me',
-      qrImg: ''
+    const CLOUD_URL = 'https://jsonblob.com';
+    const defaultDB = {
+      cfg: {
+        deskOpen: true,
+        rGaming: 106, mGaming: 500,
+        rStock: 117, mStock: 1000,
+        rMix: 127, mMix: 2000,
+        rRed: 145, mRed: 2500,
+        trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
+        tgLink: 'https://t.me',
+        qrImg: ''
+      },
+      users: [],
+      orders: []
     };
-    function getCfg() { return Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem('ql_cfg') || '{}')); }
 
+    let db = JSON.parse(localStorage.getItem('ql_db') || JSON.stringify(defaultDB));
     let currentCat = 'gaming';
     let timerInterval = null;
 
-    const urlRef = new URLSearchParams(window.location.search).get('ref');
-    if (urlRef) localStorage.setItem('ql_ref', urlRef);
+    async function syncFromCloud() {
+      try {
+        const savedBlob = localStorage.getItem('ql_blob_url') || CLOUD_URL;
+        const res = await fetch(savedBlob);
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && remote.cfg) {
+            db = Object.assign({}, defaultDB, remote);
+            localStorage.setItem('ql_db', JSON.stringify(db));
+          }
+        }
+      } catch (e) {}
+      applyLiveSettings();
+    }
 
-    const tgLink = localStorage.getItem('ql_tg_link');
-    if (tgLink) document.getElementById('floating-tg').href = tgLink;
+    async function pushToCloud() {
+      localStorage.setItem('ql_db', JSON.stringify(db));
+      try {
+        const savedBlob = localStorage.getItem('ql_blob_url');
+        const res = await fetch(savedBlob || CLOUD_URL, {
+          method: savedBlob ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(db)
+        });
+        if (!savedBlob && res.headers.get('Location')) {
+          localStorage.setItem('ql_blob_url', res.headers.get('Location'));
+        }
+      } catch (e) {}
+    }
+
+    function applyLiveSettings() {
+      const c = db.cfg;
+      document.getElementById('floating-tg').href = c.tgLink || 'https://t.me';
+      const badge = document.getElementById('desk-badge');
+      badge.textContent = c.deskOpen ? '● LIVE' : '● CLOSED';
+      badge.style.color = c.deskOpen ? '#34d399' : '#f87171';
+    }
+
+    const urlRef = new URLSearchParams(window.location.search).get('ref');
+    if (urlRef) localStorage.setItem('ql_ref', urlRef.toUpperCase());
 
     function switchAuth(mode) {
       document.getElementById('login-form').classList.toggle('hidden', mode !== 'login');
@@ -234,49 +276,48 @@
       if (mode === 'reg') document.getElementById('reg-ref').value = localStorage.getItem('ql_ref') || '';
     }
 
-    function getUsers() { return JSON.parse(localStorage.getItem('ql_users') || '[]'); }
-    function saveUsers(list) { localStorage.setItem('ql_users', JSON.stringify(list)); }
-
-    function handleRegister() {
+    async function handleRegister() {
+      await syncFromCloud();
       const name = document.getElementById('reg-name').value.trim();
       const phone = document.getElementById('reg-phone').value.trim();
       const pass = document.getElementById('reg-pass').value.trim();
       const pin = document.getElementById('reg-pin').value.trim();
       const role = document.getElementById('reg-role').value;
-      const ref = document.getElementById('reg-ref').value.trim() || 'Direct';
+      const ref = document.getElementById('reg-ref').value.trim().toUpperCase() || 'DIRECT';
 
       if (!name || !phone || !pass || pin.length < 4) return alert('Fill all fields & 4-6 digit Security PIN.');
-      const users = getUsers();
-      if (users.some(u => u.phone === phone)) return alert('Mobile already registered!');
+      if (db.users.some(u => u.phone === phone)) return alert('Mobile already registered!');
 
-      const newUser = { id: 'QL' + Math.floor(100000 + Math.random() * 900000), name: name, phone: phone, pass: pass, pin: pin, role: role, referredBy: ref };
-      users.push(newUser);
-      saveUsers(users);
+      const prefix = role === 'agent' ? 'AG-' : 'QL-';
+      const newUser = {
+        id: prefix + Math.floor(100000 + Math.random() * 900000),
+        name: name, phone: phone, pass: pass, pin: pin, role: role, referredBy: ref
+      };
+      db.users.push(newUser);
+      await pushToCloud();
       localStorage.setItem('ql_current_user', JSON.stringify(newUser));
       initExchange(newUser);
     }
 
-    function handleLogin() {
+    async function handleLogin() {
+      await syncFromCloud();
       const phone = document.getElementById('login-phone').value.trim();
       const pass = document.getElementById('login-pass').value.trim();
-      const user = getUsers().find(u => u.phone === phone && u.pass === pass);
+      const user = db.users.find(u => u.phone === phone && u.pass === pass);
       if (!user) return alert('Wrong Mobile or Password!');
       localStorage.setItem('ql_current_user', JSON.stringify(user));
       initExchange(user);
     }
-
     function initExchange(user) {
-      const c = getCfg();
-      const badge = document.getElementById('desk-badge');
-      badge.textContent = c.deskOpen ? '● LIVE' : '● CLOSED';
-      badge.style.color = c.deskOpen ? '#34d399' : '#f87171';
-
+      applyLiveSettings();
+      const c = db.cfg;
       document.getElementById('auth-section').classList.add('hidden');
       document.getElementById('logout-btn').classList.remove('hidden');
       document.getElementById('step1-section').classList.remove('hidden');
 
       if (user.role === 'agent') {
         document.getElementById('agent-ref-card').classList.remove('hidden');
+        document.getElementById('agent-ref-code').textContent = user.id;
         document.getElementById('agent-link-box').value = window.location.origin + window.location.pathname + '?ref=' + user.id;
       }
 
@@ -292,7 +333,7 @@
     }
 
     function getCatDetails(cat) {
-      const c = getCfg();
+      const c = db.cfg;
       if (cat === 'stock') return { name: 'Stock Funds', rate: c.rStock, min: c.mStock };
       if (cat === 'mix') return { name: 'Mix Funds', rate: c.rMix, min: c.mMix };
       if (cat === 'red') return { name: 'Red Funds', rate: c.rRed, min: c.mRed };
@@ -312,11 +353,10 @@
     function calcINR() {
       const d = getCatDetails(currentCat);
       const amt = Number(document.getElementById('usdt-input').value || 0);
-      const total = amt * d.rate;
-      document.getElementById('inr-total-txt').textContent = '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('inr-total-txt').textContent = '₹' + (amt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     function goToStep2() {
-      const c = getCfg();
+      const c = db.cfg;
       if (!c.deskOpen) return alert('Public Desk is currently CLOSED by Admin.');
       const d = getCatDetails(currentCat);
       const usdt = Number(document.getElementById('usdt-input').value);
@@ -349,15 +389,17 @@
       if (!file) return alert('Please upload Payment Receipt Screenshot first!');
 
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = async function(e) {
+        await syncFromCloud();
         const d = getCatDetails(currentCat);
         const usdt = Number(document.getElementById('usdt-input').value);
         const inr = (usdt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const token = 'QL-' + Math.floor(100000 + Math.random() * 900000);
         const user = JSON.parse(localStorage.getItem('ql_current_user') || '{}');
-        const users = getUsers();
-        const refAgent = users.find(u => u.id === user.referredBy);
-        const agentText = user.role === 'agent' ? (user.name + ' (' + user.id + ' - Self Agent)') : (refAgent ? (refAgent.name + ' (' + refAgent.id + ')') : (user.referredBy || 'Direct'));
+        const refAgent = db.users.find(u => u.id === user.referredBy);
+        const agentText = user.role === 'agent'
+          ? (user.name + ' (' + user.id + ' - Self Agent)')
+          : (refAgent ? (refAgent.name + ' (' + refAgent.id + ')') : (user.referredBy || 'DIRECT'));
 
         const order = {
           token: token, status: 'PENDING', createdAt: Date.now(),
@@ -370,9 +412,8 @@
           usdtSlip: e.target.result, paidSlip: ''
         };
 
-        const orders = JSON.parse(localStorage.getItem('ql_orders') || '[]');
-        orders.push(order);
-        localStorage.setItem('ql_orders', JSON.stringify(orders));
+        db.orders.push(order);
+        await pushToCloud();
 
         document.getElementById('s3-token').textContent = token;
         document.getElementById('s3-payout').textContent = '₹' + inr;
@@ -382,7 +423,6 @@
       };
       reader.readAsDataURL(file);
     }
-
     function startTimer(startMs, elemId) {
       if (timerInterval) clearInterval(timerInterval);
       function tick() {
@@ -416,13 +456,13 @@
       document.getElementById('step1-section').classList.remove('hidden');
     }
 
-    function checkTokenStatus() {
+    async function checkTokenStatus() {
+      await syncFromCloud();
       const t = document.getElementById('search-token-input').value.trim().toUpperCase();
       const box = document.getElementById('token-status-result');
       if (!t) return alert('Enter Token Number');
-      const orders = JSON.parse(localStorage.getItem('ql_orders') || '[]');
-      const o = orders.find(x => x.token === t);
-      if (!o) { box.innerHTML = 'Token not found!'; return; }
+      const o = db.orders.find(x => x.token === t);
+      if (!o) { box.innerHTML = '<div style="color:#f87171; font-size:13px;">Token not found!</div>'; return; }
 
       if (o.status === 'PAID') {
         box.innerHTML = '<div style="background:#06281e; border:1px solid #10b981; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#10b981; font-weight:900; font-size:15px;">✅ STATUS: SUCCESS / PAID</div><div>Token: <b>' + o.token + '</b> | Payout: <b>₹' + o.inr + '</b></div><div style="margin-top:8px; font-size:12px; color:#d1fae5;">INR Payment Receipt:</div><img src="' + o.paidSlip + '" style="width:100%; max-height:180px; border-radius:8px; margin-top:6px;" /></div>';
@@ -438,23 +478,25 @@
     function openPinModal() { document.getElementById('pin-modal').classList.remove('hidden'); }
     function closePinModal() { document.getElementById('pin-modal').classList.add('hidden'); }
 
-    function resetPasswordWithPin() {
+    async function resetPasswordWithPin() {
+      await syncFromCloud();
       const phone = document.getElementById('fp-phone').value.trim();
       const pin = document.getElementById('fp-pin').value.trim();
       const newPass = document.getElementById('fp-newpass').value.trim();
-      const users = getUsers();
-      const idx = users.findIndex(u => u.phone === phone && u.pin === pin);
+      const idx = db.users.findIndex(u => u.phone === phone && u.pin === pin);
       if (idx === -1) return alert('Wrong Mobile or Security PIN!');
-      users[idx].pass = newPass;
-      saveUsers(users);
+      db.users[idx].pass = newPass;
+      await pushToCloud();
       alert('Password Updated!');
       closePinModal();
     }
 
     function logout() { localStorage.removeItem('ql_current_user'); location.reload(); }
 
-    const savedUser = localStorage.getItem('ql_current_user');
-    if (savedUser) initExchange(JSON.parse(savedUser));
+    syncFromCloud().then(() => {
+      const savedUser = localStorage.getItem('ql_current_user');
+      if (savedUser) initExchange(JSON.parse(savedUser));
+    });
   </script>
 </body>
 </html>
