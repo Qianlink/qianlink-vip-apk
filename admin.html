@@ -52,7 +52,6 @@
       </div>
       <button class="btn btn-green" onclick="saveRates()">Save Rates & Limits</button>
     </div>
-
     <div class="box">
       <h3>2. Wallet, Support & Telegram Alert Bot</h3>
       <label>TRC-20 Wallet Address</label>
@@ -72,18 +71,24 @@
       <button class="btn btn-green" onclick="uploadQR()">Upload QR</button>
       <img id="qr-preview" class="slip-img" style="display:none;" />
     </div>
+
     <div class="box">
-      <h3>4. Active Orders (Agent & Client Details)</h3>
+      <h3>4. Change Admin Password</h3>
+      <input id="new-admin-pass" type="password" placeholder="Enter New Admin Password" />
+      <button class="btn btn-orange" onclick="saveAdminPass()">Update Password</button>
+    </div>
+
+    <div class="box">
+      <h3>5. Active Orders (Agent & Client Details)</h3>
       <div id="orders-list" style="color:#9ca3af; font-size:13px;">No orders yet.</div>
     </div>
 
     <div class="box">
-      <h3>5. All Users & Agents Full Details</h3>
+      <h3>6. All Users & Agents Full Details</h3>
       <input id="user-search" type="text" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
       <div id="users-list"></div>
     </div>
   </div>
-
   <script>
     const CLOUD_API = ['https://json', 'https://blob.com'].join('');
     const defaultDB = {
@@ -97,7 +102,8 @@
         tgLink: 'https://t.me',
         botToken: '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY',
         chatId: '8956956503',
-        qrImg: ''
+        qrImg: '',
+        adminPass: 'admin123'
       },
       users: [],
       orders: []
@@ -214,6 +220,14 @@
       reader.readAsDataURL(file);
     }
 
+    async function saveAdminPass() {
+      const p = document.getElementById('new-admin-pass').value.trim();
+      if (!p) return alert('Enter password');
+      db.cfg.adminPass = p;
+      await pushToCloud();
+      alert('Admin Password Updated!');
+    }
+
     function markOrderPaid(token) {
       const file = document.getElementById('paid-file-' + token).files[0];
       if (!file) return alert('Select INR Paid Slip image first!');
@@ -252,6 +266,7 @@
           <div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">${o.agentInfo}</span></div>
           <div><b>Fund:</b> ${o.fundName} | <b>${o.usdt} USDT → ₹${o.inr}</b></div>
           <div><b>Bank:</b> ${o.holder} | A/C: ${o.acc} | IFSC: ${o.ifsc}</div>
+          ${o.usdtSlip ? `<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="${o.usdtSlip}" class="slip-img" /></div>` : ''}
           ${o.status === 'PAID'
             ? `<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b><img src="${o.paidSlip}" class="slip-img" /></div>`
             : `<div style="margin-top:8px;">
