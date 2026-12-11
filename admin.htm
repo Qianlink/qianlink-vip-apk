@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QIANLINK VIP — Admin Panel</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #040d0a; color: #fff; padding: 16px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .brand { font-size: 20px; font-weight: 900; color: #fbbf24; }
+    .card { background: #0a2e22; border: 1px solid #10b981; border-radius: 14px; padding: 16px; margin-bottom: 18px; }
+    input { padding: 10px; border-radius: 8px; border: 1px solid #059669; background: #040d0a; color: #fff; }
+    .btn { padding: 10px 16px; border: none; border-radius: 8px; background: #10b981; color: #000; font-weight: 800; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #064e3b; }
+    th { background: #040d0a; color: #34d399; }
+    .badge-agent { color: #fbbf24; font-weight: 800; }
+    .badge-user { color: #34d399; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">QIANLINK VIP — Admin</div>
+      <a href="index.html" class="btn" style="text-decoration:none; background:#fbbf24;">Open App</a>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px; color:#fbbf24;">Telegram Support Link</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="tg-url-input" type="url" placeholder="https://t.me" style="flex:1; min-width:200px;" />
+        <button class="btn" onclick="saveTgLink()">Save Link</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0; color:#fbbf24;">All Users & Agents</h3>
+        <input id="search-box" type="text" placeholder="Search Name, Phone, Agent..." onkeyup="renderTable()" />
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Mobile</th>
+              <th>Role</th>
+              <th>Agent (Ref)</th>
+              <th>Balance</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('tg-url-input').value = localStorage.getItem('ql_tg_link') || '';
+
+    function saveTgLink() {
+      const val = document.getElementById('tg-url-input').value.trim();
+      if (!val) return alert('Enter valid Telegram link');
+      localStorage.setItem('ql_tg_link', val);
+      alert('Telegram Support Link Saved!');
+    }
+
+    function getUsers() { return JSON.parse(localStorage.getItem('ql_users') || '[]'); }
+    function saveUsers(list) { localStorage.setItem('ql_users', JSON.stringify(list)); }
+
+    function addBalance(phone) {
+      const amt = prompt('Enter amount (+ to add, - to deduct):');
+      if (amt === null || isNaN(Number(amt))) return;
+      const users = getUsers();
+      const idx = users.findIndex(u => u.phone === phone);
+      if (idx !== -1) {
+        users[idx].balance = Number(users[idx].balance || 0) + Number(amt);
+        saveUsers(users);
+        renderTable();
+      }
+    }
+
+    function renderTable() {
+      const q = document.getElementById('search-box').value.toLowerCase();
+      const users = getUsers().filter(u =>
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.phone || '').includes(q) ||
+        (u.id || '').toLowerCase().includes(q) ||
+        (u.referredBy || '').toLowerCase().includes(q)
+      );
+
+      const tbody = document.getElementById('users-tbody');
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#9ca3af;">No Users or Agents found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = users.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.name}</td>
+          <td>${u.phone}</td>
+          <td class="${u.role === 'agent' ? 'badge-agent' : 'badge-user'}">${u.role.toUpperCase()}</td>
+          <td>${u.referredBy || 'Direct'}</td>
+          <td>₹${Number(u.balance || 0).toFixed(2)}</td>
+          <td><button class="btn" style="padding:6px 10px; font-size:12px;" onclick="addBalance('${u.phone}')">+/- Bal</button></td>
+        </tr>
+      `).join('');
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
