@@ -21,7 +21,8 @@
     .btn-blue { background: #2563eb; color: #fff; }
     .btn-orange { background: #f59e0b; color: #000; }
     .btn-red { background: #dc2626; color: #fff; }
-    .order-item, .user-item { background: #090d16; border: 1px solid #1f2937; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+    .card-item { background: #090d16; border: 1px solid #374151; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+    .slip-img { max-width: 100%; max-height: 160px; border-radius: 8px; margin-top: 6px; border: 1px solid #374151; display: block; }
   </style>
 </head>
 <body>
@@ -31,14 +32,12 @@
       <a href="index.html" style="background:#f59e0b; color:#000; padding:7px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:13px;">Open App</a>
     </div>
 
-    <!-- Desk Status -->
     <div class="box" style="border-color:#f59e0b;">
       <div style="font-size:14px; font-weight:800; color:#fbbf24; margin-bottom:6px;">Desk Status (1-Click ON/OFF)</div>
       <div id="desk-label" style="font-size:13px; margin-bottom:10px; font-weight:700; color:#10b981;">Current Status: LIVE & OPEN</div>
       <button id="desk-btn" class="btn btn-red" onclick="toggleDesk()">Stop / Close Public Desk</button>
     </div>
 
-    <!-- 1. Rates & Limits -->
     <div class="box">
       <h3>1. Live INR Rates & Minimum USDT Limits</h3>
       <div class="grid2">
@@ -54,40 +53,32 @@
       <button class="btn btn-green" onclick="saveRates()">Save Rates & Limits</button>
     </div>
 
-    <!-- 2. Wallet & Support Link (No Promo Box) -->
     <div class="box">
-      <h3>2. Wallet & Telegram Support Settings</h3>
+      <h3>2. Wallet & Telegram Support Link</h3>
       <label>TRC-20 Wallet Address</label>
-      <input id="trc-addr" type="text" placeholder="Enter TRC-20 Address" />
+      <input id="trc-addr" type="text" />
       <label>Telegram Support Link</label>
       <input id="tg-link" type="url" placeholder="https://t.me" />
       <button class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
     </div>
 
-    <!-- 3. Upload TRC-20 QR -->
     <div class="box">
       <h3>3. Upload TRC-20 QR (.JPG / .PNG)</h3>
       <input id="qr-file" type="file" accept="image/*" />
       <button class="btn btn-green" onclick="uploadQR()">Upload QR</button>
-      <div style="text-align:center; margin-top:10px;">
-        <img id="qr-preview" src="" alt="QR Preview" style="max-width:140px; border-radius:8px; display:none; margin:0 auto;" />
-      </div>
+      <img id="qr-preview" class="slip-img" style="display:none;" />
     </div>
-
-    <!-- 4. Change Admin Password -->
     <div class="box">
       <h3>4. Change Admin Password</h3>
       <input id="new-admin-pass" type="password" placeholder="Enter New Admin Password" />
       <button class="btn btn-orange" onclick="saveAdminPass()">Update Password</button>
     </div>
 
-    <!-- 5. Active Orders -->
     <div class="box">
-      <h3>5. Active Orders</h3>
-      <div id="orders-list" style="color:#9ca3af; font-size:13px;">No active orders yet.</div>
+      <h3>5. Active Orders (Agent & Client Details)</h3>
+      <div id="orders-list" style="color:#9ca3af; font-size:13px;">No orders yet.</div>
     </div>
 
-    <!-- 6. All Users & Agents List -->
     <div class="box">
       <h3>6. All Users & Agents List</h3>
       <input id="user-search" type="text" placeholder="Search Name, Mobile, Agent..." onkeyup="renderUsers()" />
@@ -125,17 +116,10 @@
 
       const lbl = document.getElementById('desk-label');
       const btn = document.getElementById('desk-btn');
-      if (c.deskOpen) {
-        lbl.textContent = 'Current Status: LIVE & OPEN';
-        lbl.style.color = '#10b981';
-        btn.textContent = 'Stop / Close Public Desk';
-        btn.className = 'btn btn-red';
-      } else {
-        lbl.textContent = 'Current Status: CLOSED';
-        lbl.style.color = '#ef4444';
-        btn.textContent = 'Start / Open Public Desk';
-        btn.className = 'btn btn-green';
-      }
+      lbl.textContent = c.deskOpen ? 'Current Status: LIVE & OPEN' : 'Current Status: CLOSED';
+      lbl.style.color = c.deskOpen ? '#10b981' : '#ef4444';
+      btn.textContent = c.deskOpen ? 'Stop / Close Public Desk' : 'Start / Open Public Desk';
+      btn.className = c.deskOpen ? 'btn btn-red' : 'btn btn-green';
 
       if (c.qrImg) {
         const img = document.getElementById('qr-preview');
@@ -146,12 +130,7 @@
       renderUsers();
     }
 
-    function toggleDesk() {
-      const c = getCfg();
-      c.deskOpen = !c.deskOpen;
-      saveCfg(c);
-      loadAdminUI();
-    }
+    function toggleDesk() { const c = getCfg(); c.deskOpen = !c.deskOpen; saveCfg(c); loadAdminUI(); }
 
     function saveRates() {
       const c = getCfg();
@@ -174,39 +153,66 @@
       c.tgLink = tg;
       saveCfg(c);
       localStorage.setItem('ql_tg_link', tg);
-      alert('Wallet Address & Support Link Saved!');
+      alert('Wallet & Support Link Saved!');
     }
 
     function uploadQR() {
       const file = document.getElementById('qr-file').files[0];
-      if (!file) return alert('Select a QR image first!');
+      if (!file) return alert('Select QR image first!');
       const reader = new FileReader();
-      reader.onload = function(e) {
-        const c = getCfg();
-        c.qrImg = e.target.result;
-        saveCfg(c);
-        loadAdminUI();
-        alert('TRC-20 QR Uploaded!');
-      };
+      reader.onload = function(e) { const c = getCfg(); c.qrImg = e.target.result; saveCfg(c); loadAdminUI(); alert('QR Uploaded!'); };
       reader.readAsDataURL(file);
     }
 
     function saveAdminPass() {
       const p = document.getElementById('new-admin-pass').value.trim();
-      if (!p) return alert('Enter new password');
+      if (!p) return alert('Enter password');
       localStorage.setItem('ql_admin_pass', p);
       alert('Admin Password Updated!');
+    }
+
+    function markOrderPaid(token) {
+      const fileInput = document.getElementById('paid-file-' + token);
+      const file = fileInput && fileInput.files[0];
+      if (!file) return alert('Please upload INR Payment Slip screenshot first!');
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const orders = JSON.parse(localStorage.getItem('ql_orders') || '[]');
+        const idx = orders.findIndex(o => o.token === token);
+        if (idx !== -1) {
+          orders[idx].status = 'PAID';
+          orders[idx].paidSlip = e.target.result;
+          localStorage.setItem('ql_orders', JSON.stringify(orders));
+          alert('Order ' + token + ' Marked as PAID!');
+          renderOrders();
+        }
+      };
+      reader.readAsDataURL(file);
     }
 
     function renderOrders() {
       const orders = JSON.parse(localStorage.getItem('ql_orders') || '[]');
       const box = document.getElementById('orders-list');
-      if (!orders.length) { box.innerHTML = 'No active orders yet.'; return; }
-      box.innerHTML = orders.map(o => `
-        <div class="order-item">
-          <b style="color:#fbbf24;">${o.userId}</b> — ${o.fundType} (${o.usdt} USDT → <b style="color:#10b981;">₹${o.inr}</b>)<br/>
-          Bank: ${o.bankName} | A/C: ${o.accNo} | IFSC: ${o.ifsc}<br/>
-          <span style="font-size:11px; color:#9ca3af;">${o.time}</span>
+      if (!orders.length) { box.innerHTML = 'No orders yet.'; return; }
+      box.innerHTML = orders.slice().reverse().map(o => `
+        <div class="card-item" style="border-color:${o.status==='PAID'?'#10b981':'#f59e0b'};">
+          <div style="display:flex; justify-content:space-between;">
+            <b style="color:#fbbf24;">Token: ${o.token}</b>
+            <span style="font-weight:800; color:${o.status==='PAID'?'#10b981':'#f59e0b'};">${o.status}</span>
+          </div>
+          <div><b>Deposited By:</b> ${o.clientName} (${o.clientPhone} / ${o.clientId})</div>
+          <div><b>Under Agent:</b> <span style="color:#38bdf8;">${o.agentInfo}</span></div>
+          <div><b>Fund:</b> ${o.fundName} | <b>${o.usdt} USDT → ₹${o.inr}</b></div>
+          <div><b>Bank:</b> ${o.holder} | A/C: ${o.acc} | IFSC: ${o.ifsc}</div>
+          <div style="margin-top:6px;"><b>User USDT Slip:</b><img src="${o.usdtSlip}" class="slip-img" /></div>
+          ${o.status === 'PAID'
+            ? `<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b><img src="${o.paidSlip}" class="slip-img" /></div>`
+            : `<div style="margin-top:8px;">
+                <label>Upload INR Paid Slip:</label>
+                <input id="paid-file-${o.token}" type="file" accept="image/*" />
+                <button class="btn btn-green" onclick="markOrderPaid('${o.token}')">Upload Slip & Mark PAID</button>
+              </div>`
+          }
         </div>
       `).join('');
     }
@@ -214,14 +220,14 @@
     function renderUsers() {
       const q = document.getElementById('user-search').value.toLowerCase();
       const users = JSON.parse(localStorage.getItem('ql_users') || '[]').filter(u =>
-        (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q)
+        (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q) || (u.referredBy || '').toLowerCase().includes(q)
       );
       const box = document.getElementById('users-list');
-      if (!users.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents registered yet.</div>'; return; }
+      if (!users.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents registered.</div>'; return; }
       box.innerHTML = users.map(u => `
-        <div class="user-item">
+        <div class="card-item">
           <b>${u.name}</b> (${u.id}) — <span style="color:${u.role==='agent'?'#fbbf24':'#34d399'}; font-weight:800;">${u.role.toUpperCase()}</span><br/>
-          Mobile: ${u.phone} | Agent: ${u.referredBy || 'Direct'} | Bal: ₹${u.balance || 0}
+          Mobile: ${u.phone} | Agent: <b>${u.referredBy || 'Direct'}</b>
         </div>
       `).join('');
     }
@@ -230,4 +236,3 @@
   </script>
 </body>
 </html>
-
