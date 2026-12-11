@@ -168,7 +168,9 @@
       </div>
 
       <div style="font-size:12px; color:#d1d5db; margin-bottom:6px;">Upload Payment Receipt Screenshot (Mandatory)</div>
-      <input id="usdt-slip-file" type="file" accept="image/*" />
+     <input id="usdt-slip-file" type="file" accept="image/*" onchange="previewSlip(this)" />
+<img id="usdt-slip-preview" src="" style="display:none; width:100%; max-height:180px; object-fit:contain; border-radius:10px; margin-bottom:10px; border:1px solid #34d399;" />
+
       <button class="btn" onclick="submitOrder()">✅ Submit Receipt & Generate Token</button>
     </div>
 
@@ -384,67 +386,103 @@
       document.getElementById('step1-section').classList.remove('hidden');
     }
 
+      function previewSlip(inp) {
+      const img = document.getElementById('usdt-slip-preview');
+      if (inp.files && inp.files[0]) {
+        const r = new FileReader();
+        r.onload = function(e) { img.src = e.target.result; img.style.display = 'block'; };
+        r.readAsDataURL(inp.files[0]);
+      } else {
+        img.style.display = 'none';
+      }
+    }
+
+    function compressImage(file, cb) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 700;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          cb(canvas.toDataURL('image/jpeg', 0.7));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function submitOrder() {
       const file = document.getElementById('usdt-slip-file').files[0];
       if (!file) return alert('Please upload Payment Receipt Screenshot first!');
 
-      const reader = new FileReader();
-      reader.onload = async function(e) {
-        await syncFromCloud();
-        const d = getCatDetails(currentCat);
-        const usdt = Number(document.getElementById('usdt-input').value);
-        const inr = (usdt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const token = 'QL-' + Math.floor(100000 + Math.random() * 900000);
-        const user = JSON.parse(localStorage.getItem('ql_current_user') || '{}');
-        const refAgent = db.users.find(u => u.id === user.referredBy);
-        const agentText = user.role === 'agent'
-          ? (user.name + ' (' + user.id + ' - Self Agent)')
-          : (refAgent ? (refAgent.name + ' (' + refAgent.id + ')') : (user.referredBy || 'DIRECT'));
+      const btn = document.querySelector('#step2-section .btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Submitting... Please wait';
 
-        const order = {
-          token: token, status: 'PENDING', createdAt: Date.now(),
-          clientId: user.id, clientName: user.name, clientPhone: user.phone,
-          agentInfo: agentText,
-          fundName: d.name, usdt: usdt, inr: inr,
-          holder: document.getElementById('bank-holder').value.trim(),
-          acc: document.getElementById('bank-acc').value.trim(),
-          ifsc: document.getElementById('bank-ifsc').value.trim().toUpperCase(),
-          usdtSlip: e.target.result, paidSlip: ''
-        };
+      compressImage(file, async function(compressedDataUrl) {
+        try {
+          await syncFromCloud();
+          const d = getCatDetails(currentCat);
+          const usdt = Number(document.getElementById('usdt-input').value);
+          const inr = (usdt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const token = 'QL-' + Math.floor(100000 + Math.random() * 900000);
+          const user = JSON.parse(localStorage.getItem('ql_current_user') || '{}');
+          const refAgent = db.users.find(u => u.id === user.referredBy);
+          const agentText = user.role === 'agent'
+            ? (user.name + ' (' + user.id + ' - Self Agent)')
+            : (refAgent ? (refAgent.name + ' (' + refAgent.id + ')') : (user.referredBy || 'DIRECT'));
 
-        db.orders.push(order);
-        await pushToCloud();
+          const order = {
+            token: token, status: 'PENDING', createdAt: Date.now(),
+            clientId: user.id || 'GUEST', clientName: user.name || 'User', clientPhone: user.phone || 'N/A',
+            agentInfo: agentText,
+            fundName: d.name, usdt: usdt, inr: inr,
+            holder: document.getElementById('bank-holder').value.trim(),
+            acc: document.getElementById('bank-acc').value.trim(),
+            ifsc: document.getElementById('bank-ifsc').value.trim().toUpperCase(),
+            usdtSlip: compressedDataUrl, paidSlip: ''
+          };
 
-        const bToken = db.cfg.botToken || '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
-        const cId = db.cfg.chatId || '8956956503';
-        if (bToken && cId) {
-          const msg = `🚨 NEW USDT ORDER (${token})\n\n` +
-            `👤 Client: ${user.name} (${user.phone} / ${user.id})\n` +
-            `🤝 Agent: ${agentText}\n` +
-            `💰 Fund: ${d.name}\n` +
-            `💵 Amount: ${usdt} USDT → ₹${inr}\n\n` +
-            `🏦 Bank Details:\n` +
-            `• Name: ${order.holder}\n` +
-            `• A/C: ${order.acc}\n` +
-            `• IFSC: ${order.ifsc}`;
+          db.orders.push(order);
+          try { await pushToCloud(); } catch (e) {}
 
-          try {
-            const blob = await (await fetch(e.target.result)).blob();
+          const bToken = db.cfg.botToken || '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
+          const cId = db.cfg.chatId || '8956956503';
+          if (bToken && cId) {
+            const msg = `🚨 NEW USDT ORDER (${token})\n\n` +
+              `👤 Client: ${order.clientName} (${order.clientPhone} / ${order.clientId})\n` +
+              `🤝 Agent: ${agentText}\n` +
+              `💰 Fund: ${d.name}\n` +
+              `💵 Amount: ${usdt} USDT → ₹${inr}\n\n` +
+              `🏦 Bank Details:\n` +
+              `• Name: ${order.holder}\n` +
+              `• A/C: ${order.acc}\n` +
+              `• IFSC: ${order.ifsc}`;
+
+            const blob = await (await fetch(compressedDataUrl)).blob();
             const fd = new FormData();
             fd.append('chat_id', cId);
             fd.append('photo', blob, 'slip.jpg');
             fd.append('caption', msg);
             fetch(['https://api', '.telegram.org/bot', bToken, '/sendPhoto'].join(''), { method: 'POST', body: fd });
-          } catch (err) {}
-        }
+          }
 
-        document.getElementById('s3-token').textContent = token;
-        document.getElementById('s3-payout').textContent = '₹' + inr;
-        document.getElementById('step2-section').classList.add('hidden');
-        document.getElementById('step3-section').classList.remove('hidden');
-        startTimer(order.createdAt, 's3-timer');
-      };
-      reader.readAsDataURL(file);
+          document.getElementById('s3-token').textContent = token;
+          document.getElementById('s3-payout').textContent = '₹' + inr;
+          document.getElementById('step2-section').classList.add('hidden');
+          document.getElementById('step3-section').classList.remove('hidden');
+          startTimer(order.createdAt, 's3-timer');
+        } catch (err) {
+          alert('Error: ' + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '✅ Submit Receipt & Generate Token';
+        }
+      });
     }
 
     function startTimer(startMs, elemId) {
