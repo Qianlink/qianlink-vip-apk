@@ -80,7 +80,7 @@
 
     <div class="box">
       <h3>5. Active Orders (Agent & Client Details)</h3>
-      <div id="orders-list" style="color:#9ca3af; font-size:13px;">No orders yet.</div>
+      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading orders...</div>
     </div>
 
     <div class="box">
@@ -90,7 +90,7 @@
     </div>
   </div>
   <script>
-   const CLOUD_API = "https://json" + "blob.com/api/jsonBlob";
+    const SHARED_CLOUD = "https://kvdb" + ".io/A2x9QianLinkVip99/db";
     const defaultDB = {
       cfg: {
         deskOpen: true,
@@ -113,16 +113,13 @@
 
     async function syncFromCloud(showMsg) {
       try {
-        const blobUrl = localStorage.getItem('ql_blob_url');
-        if (blobUrl) {
-          const res = await fetch(blobUrl);
-          if (res.ok) {
-            const remote = await res.json();
-            if (remote && remote.cfg) {
-              db = Object.assign({}, defaultDB, remote);
-              db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
-              try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
-            }
+        const res = await fetch(SHARED_CLOUD + '?t=' + Date.now());
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && remote.cfg) {
+            db = Object.assign({}, defaultDB, remote);
+            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+            try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
           }
         }
         if (showMsg) alert('Live Data Refreshed!');
@@ -133,15 +130,11 @@
     async function pushToCloud() {
       try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
       try {
-        const blobUrl = localStorage.getItem('ql_blob_url');
-        const res = await fetch(blobUrl || CLOUD_API, {
-          method: blobUrl ? 'PUT' : 'POST',
+        await fetch(SHARED_CLOUD, {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(db)
         });
-        if (!blobUrl && res.headers.get('Location')) {
-          localStorage.setItem('ql_blob_url', res.headers.get('Location'));
-        }
       } catch (e) {}
     }
 
@@ -176,9 +169,10 @@
       renderUsers();
     }
 
-    async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushToCloud(); loadAdminUI(); }
+    async function toggleDesk() { await syncFromCloud(false); db.cfg.deskOpen = !db.cfg.deskOpen; await pushToCloud(); loadAdminUI(); }
 
     async function saveRates() {
+      await syncFromCloud(false);
       db.cfg.rGaming = Number(document.getElementById('r-gaming').value);
       db.cfg.mGaming = Number(document.getElementById('m-gaming').value);
       db.cfg.rStock = Number(document.getElementById('r-stock').value);
@@ -188,16 +182,17 @@
       db.cfg.rRed = Number(document.getElementById('r-red').value);
       db.cfg.mRed = Number(document.getElementById('m-red').value);
       await pushToCloud();
-      alert('Rates & Limits Saved!');
+      alert('Rates & Limits Saved Live!');
     }
 
     async function saveWalletAndSupport() {
+      await syncFromCloud(false);
       db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
       db.cfg.tgLink = document.getElementById('tg-link').value.trim();
       db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
       db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
       await pushToCloud();
-      alert('Settings Saved!');
+      alert('Settings Saved Live!');
     }
 
     function uploadQR() {
@@ -207,13 +202,14 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
+          await syncFromCloud(false);
           const canvas = document.createElement('canvas');
-          canvas.width = 240; canvas.height = 240;
-          canvas.getContext('2d').drawImage(img, 0, 0, 240, 240);
+          canvas.width = 220; canvas.height = 220;
+          canvas.getContext('2d').drawImage(img, 0, 0, 220, 220);
           db.cfg.qrImg = canvas.toDataURL('image/jpeg', 0.7);
           await pushToCloud();
           loadAdminUI();
-          alert('QR Uploaded Successfully!');
+          alert('QR Uploaded Live!');
         };
         img.src = e.target.result;
       };
@@ -223,6 +219,7 @@
     async function saveAdminPass() {
       const p = document.getElementById('new-admin-pass').value.trim();
       if (!p) return alert('Enter password');
+      await syncFromCloud(false);
       db.cfg.adminPass = p;
       await pushToCloud();
       alert('Admin Password Updated!');
@@ -235,14 +232,15 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
+          await syncFromCloud(false);
           const canvas = document.createElement('canvas');
-          const scale = img.width > 400 ? (400 / img.width) : 1;
+          const scale = img.width > 360 ? (360 / img.width) : 1;
           canvas.width = img.width * scale; canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           const idx = db.orders.findIndex(o => o.token === token);
           if (idx !== -1) {
             db.orders[idx].status = 'PAID';
-            db.orders[idx].paidSlip = canvas.toDataURL('image/jpeg', 0.65);
+            db.orders[idx].paidSlip = canvas.toDataURL('image/jpeg', 0.6);
             await pushToCloud();
             alert('Order ' + token + ' Marked PAID!');
             renderOrders();
