@@ -27,6 +27,7 @@
     .cat-rate { font-size: 22px; font-weight: 900; color: #34d399; margin: 4px 0; }
     .cat-min { font-size: 11px; color: #fbbf24; font-weight: 700; }
     .inr-banner { background: linear-gradient(135deg, #064e3b, #0f766e); border: 1px solid #10b981; border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 14px; }
+    .hist-item { background: #070b12; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12px; line-height: 1.5; }
     .hidden { display: none !important; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
   </style>
@@ -44,6 +45,7 @@
         <button id="logout-btn" onclick="logout()" class="hidden" style="margin-top:6px; background:#dc2626; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700;">Logout</button>
       </div>
     </div>
+
     <div id="auth-section" class="card">
       <div class="tabs">
         <button id="tab-login" class="tab active" onclick="switchAuth('login')">Login</button>
@@ -54,9 +56,9 @@
         <input id="login-phone" type="tel" placeholder="Mobile Number" />
         <input id="login-pass" type="password" placeholder="Password" />
         <button class="btn btn-gold" onclick="handleLogin()">Login Now</button>
-        <div style="display:flex; justify-content:space-between; margin-top:12px; font-size:13px;">
+        <div style="display:flex; justify-content:flex-start; margin-top:12px; font-size:13px;">
           <a onclick="openPinModal()" style="color:#fbbf24; cursor:pointer;">Forgot Password? (Use PIN)</a>
-           </div>
+        </div>
         <div style="display:flex; justify-content:flex-end; margin-top:26px;">
           <a id="floating-tg" href="https://t.me" target="_blank" style="display:inline-flex; align-items:center; gap:7px; color:#38bdf8; text-decoration:none; font-weight:700; font-size:13px;">
             <span>Support</span>
@@ -147,7 +149,17 @@
         </div>
         <div id="token-status-result" style="margin-top:10px;"></div>
       </div>
+
+      <!-- CLIENT & AGENT DEPOSIT HISTORY SECTION -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div id="history-title" style="font-size:12px; color:#fbbf24; font-weight:800;">📜 MY DEPOSIT HISTORY</div>
+          <button onclick="refreshHistory()" style="background:#1e293b; color:#38bdf8; border:1px solid #334155; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700;">↻ Refresh</button>
+        </div>
+        <div id="my-history-list" style="color:#9ca3af; font-size:12px;">No deposit history found.</div>
+      </div>
     </div>
+
     <div id="step2-section" class="card hidden">
       <button onclick="backToStep1()" style="background:#1e293b; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:12px; margin-bottom:12px;">← Back to Edit Details</button>
       <div style="font-size:12px; color:#9ca3af; font-weight:800; margin-bottom:10px;">STEP 2: SCAN QR / SEND USDT (TRC-20)</div>
@@ -167,10 +179,9 @@
       </div>
 
       <div style="font-size:12px; color:#d1d5db; margin-bottom:6px;">Upload Payment Receipt Screenshot (Mandatory)</div>
-     <input id="usdt-slip-file" type="file" accept="image/*" onchange="previewSlip(this)" />
-<img id="usdt-slip-preview" src="" style="display:none; width:100%; max-height:180px; object-fit:contain; border-radius:10px; margin-bottom:10px; border:1px solid #34d399;" />
-
-      <button class="btn" onclick="submitOrder()">✅ Submit Receipt & Generate Token</button>
+      <input id="usdt-slip-file" type="file" accept="image/*" onchange="previewSlip(this)" />
+      <img id="usdt-slip-preview" src="" style="display:none; width:100%; max-height:180px; object-fit:contain; border-radius:10px; margin-bottom:10px; border:1px solid #34d399;" />
+      <button id="submit-order-btn" class="btn" onclick="submitOrder()">✅ Submit Receipt & Generate Token</button>
     </div>
 
     <div id="step3-section" class="card hidden" style="text-align:center; background:#06281e; border-color:#10b981;">
@@ -202,7 +213,7 @@
     </div>
   </div>
   <script>
-    const CLOUD_URL = 'https://jsonblob.com';
+    const CLOUD_API = ['https://json', 'https://blob.com'].join('');
     const defaultDB = {
       cfg: {
         deskOpen: true,
@@ -226,15 +237,15 @@
 
     async function syncFromCloud() {
       try {
-        const savedBlob = localStorage.getItem('ql_blob_url');
-        if (savedBlob) {
-          const res = await fetch(savedBlob);
+        const blobUrl = localStorage.getItem('ql_blob_url');
+        if (blobUrl) {
+          const res = await fetch(blobUrl);
           if (res.ok) {
             const remote = await res.json();
             if (remote && remote.cfg) {
               db = Object.assign({}, defaultDB, remote);
               db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
-              localStorage.setItem('ql_db', JSON.stringify(db));
+              try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
             }
           }
         }
@@ -243,15 +254,15 @@
     }
 
     async function pushToCloud() {
-      localStorage.setItem('ql_db', JSON.stringify(db));
+      try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
       try {
-        const savedBlob = localStorage.getItem('ql_blob_url');
-        const res = await fetch(savedBlob || CLOUD_URL, {
-          method: savedBlob ? 'PUT' : 'POST',
+        const blobUrl = localStorage.getItem('ql_blob_url');
+        const res = await fetch(blobUrl || CLOUD_API, {
+          method: blobUrl ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(db)
         });
-        if (!savedBlob && res.headers.get('Location')) {
+        if (!blobUrl && res.headers.get('Location')) {
           localStorage.setItem('ql_blob_url', res.headers.get('Location'));
         }
       } catch (e) {}
@@ -320,6 +331,9 @@
         document.getElementById('agent-ref-card').classList.remove('hidden');
         document.getElementById('agent-ref-code').textContent = user.id;
         document.getElementById('agent-link-box').value = window.location.origin + window.location.pathname + '?ref=' + user.id;
+        document.getElementById('history-title').textContent = '📜 AGENT & TEAM DEPOSIT HISTORY';
+      } else {
+        document.getElementById('history-title').textContent = '📜 MY DEPOSIT HISTORY';
       }
 
       document.getElementById('disp-r-gaming').textContent = '₹' + c.rGaming;
@@ -331,6 +345,47 @@
       document.getElementById('disp-r-red').textContent = '₹' + c.rRed;
       document.getElementById('disp-m-red').textContent = 'Min: ' + c.mRed + ' USDT';
       selectFund(currentCat);
+      renderMyHistory(user);
+    }
+
+    async function refreshHistory() {
+      await syncFromCloud();
+      const savedUser = localStorage.getItem('ql_current_user');
+      if (savedUser) renderMyHistory(JSON.parse(savedUser));
+    }
+
+    function renderMyHistory(user) {
+      const box = document.getElementById('my-history-list');
+      const allOrders = db.orders || [];
+      let myOrders = [];
+
+      if (user.role === 'agent') {
+        myOrders = allOrders.filter(o => o.clientId === user.id || o.agentId === user.id || (o.agentInfo && o.agentInfo.includes(user.id)));
+      } else {
+        myOrders = allOrders.filter(o => o.clientId === user.id || o.clientPhone === user.phone);
+      }
+
+      if (!myOrders.length) {
+        box.innerHTML = 'No deposit history found yet.';
+        return;
+      }
+
+      box.innerHTML = myOrders.slice().reverse().map(o => {
+        const dt = o.createdAt ? new Date(o.createdAt).toLocaleString() : '';
+        const isTeam = user.role === 'agent' && o.clientId !== user.id;
+        return `
+          <div class="hist-item" style="border-color:${o.status==='PAID'?'#10b981':'#f59e0b'};">
+            <div style="display:flex; justify-content:space-between;">
+              <b style="color:#fbbf24;">${o.token}</b>
+              <span style="font-weight:800; color:${o.status==='PAID'?'#10b981':'#f59e0b'};">${o.status}</span>
+            </div>
+            ${isTeam ? `<div style="color:#38bdf8;"><b>Client:</b> ${o.clientName} (${o.clientId})</div>` : ''}
+            <div><b>${o.fundName}:</b> ${o.usdt} USDT → <b style="color:#34d399;">₹${o.inr}</b></div>
+            <div style="font-size:11px; color:#9ca3af;">${dt}</div>
+            ${o.status === 'PAID' && o.paidSlip ? `<img src="${o.paidSlip}" style="width:100%; max-height:130px; object-fit:contain; border-radius:6px; margin-top:6px; border:1px solid #10b981;" />` : ''}
+          </div>
+        `;
+      }).join('');
     }
     function getCatDetails(cat) {
       const c = db.cfg;
@@ -374,7 +429,9 @@
       document.getElementById('s2-usdt').textContent = usdt + ' USDT';
       document.getElementById('s2-inr').textContent = '₹' + inr;
       document.getElementById('s2-trc-addr').value = c.trcAddr;
-      document.getElementById('s2-qr-img').src = c.qrImg || ('https://qrserver.com' + encodeURIComponent(c.trcAddr));
+
+      const qrApi = ['https://api.qr', 'https://server.com'].join('');
+      document.getElementById('s2-qr-img').src = c.qrImg || (qrApi + encodeURIComponent(c.trcAddr));
 
       document.getElementById('step1-section').classList.add('hidden');
       document.getElementById('step2-section').classList.remove('hidden');
@@ -384,8 +441,7 @@
       document.getElementById('step2-section').classList.add('hidden');
       document.getElementById('step1-section').classList.remove('hidden');
     }
-
-      function previewSlip(inp) {
+    function previewSlip(inp) {
       const img = document.getElementById('usdt-slip-preview');
       if (inp.files && inp.files[0]) {
         const r = new FileReader();
@@ -396,41 +452,32 @@
       }
     }
 
-    function compressImage(file, cb) {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxW = 700;
-          const scale = img.width > maxW ? (maxW / img.width) : 1;
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          cb(canvas.toDataURL('image/jpeg', 0.7));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
     function submitOrder() {
       const file = document.getElementById('usdt-slip-file').files[0];
       if (!file) return alert('Please upload Payment Receipt Screenshot first!');
 
-      const btn = document.querySelector('#step2-section .btn');
+      const btn = document.getElementById('submit-order-btn');
       btn.disabled = true;
       btn.textContent = '⏳ Submitting... Please wait';
 
-      compressImage(file, async function(compressedDataUrl) {
-        try {
-          await syncFromCloud();
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement('canvas');
+          const scale = img.width > 550 ? (550 / img.width) : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const slipData = canvas.toDataURL('image/jpeg', 0.65);
+
           const d = getCatDetails(currentCat);
           const usdt = Number(document.getElementById('usdt-input').value);
           const inr = (usdt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           const token = 'QL-' + Math.floor(100000 + Math.random() * 900000);
           const user = JSON.parse(localStorage.getItem('ql_current_user') || '{}');
           const refAgent = db.users.find(u => u.id === user.referredBy);
+          const agentId = user.role === 'agent' ? user.id : (user.referredBy || 'DIRECT');
           const agentText = user.role === 'agent'
             ? (user.name + ' (' + user.id + ' - Self Agent)')
             : (refAgent ? (refAgent.name + ' (' + refAgent.id + ')') : (user.referredBy || 'DIRECT'));
@@ -438,16 +485,17 @@
           const order = {
             token: token, status: 'PENDING', createdAt: Date.now(),
             clientId: user.id || 'GUEST', clientName: user.name || 'User', clientPhone: user.phone || 'N/A',
-            agentInfo: agentText,
+            agentId: agentId, agentInfo: agentText,
             fundName: d.name, usdt: usdt, inr: inr,
             holder: document.getElementById('bank-holder').value.trim(),
             acc: document.getElementById('bank-acc').value.trim(),
             ifsc: document.getElementById('bank-ifsc').value.trim().toUpperCase(),
-            usdtSlip: compressedDataUrl, paidSlip: ''
+            usdtSlip: slipData, paidSlip: ''
           };
 
           db.orders.push(order);
-          try { await pushToCloud(); } catch (e) {}
+          await pushToCloud();
+          renderMyHistory(user);
 
           const bToken = db.cfg.botToken || '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
           const cId = db.cfg.chatId || '8956956503';
@@ -462,12 +510,14 @@
               `• A/C: ${order.acc}\n` +
               `• IFSC: ${order.ifsc}`;
 
-            const blob = await (await fetch(compressedDataUrl)).blob();
-            const fd = new FormData();
-            fd.append('chat_id', cId);
-            fd.append('photo', blob, 'slip.jpg');
-            fd.append('caption', msg);
-            fetch(['https://api', '.telegram.org/bot', bToken, '/sendPhoto'].join(''), { method: 'POST', body: fd });
+            try {
+              const blob = await (await fetch(slipData)).blob();
+              const fd = new FormData();
+              fd.append('chat_id', cId);
+              fd.append('photo', blob, 'slip.jpg');
+              fd.append('caption', msg);
+              fetch(['https://api', '.telegram.org/bot', bToken, '/sendPhoto'].join(''), { method: 'POST', body: fd });
+            } catch (err) {}
           }
 
           document.getElementById('s3-token').textContent = token;
@@ -475,15 +525,13 @@
           document.getElementById('step2-section').classList.add('hidden');
           document.getElementById('step3-section').classList.remove('hidden');
           startTimer(order.createdAt, 's3-timer');
-        } catch (err) {
-          alert('Error: ' + err.message);
-        } finally {
           btn.disabled = false;
           btn.textContent = '✅ Submit Receipt & Generate Token';
-        }
-      });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
-
     function startTimer(startMs, elemId) {
       if (timerInterval) clearInterval(timerInterval);
       function tick() {
@@ -512,9 +560,11 @@
     function placeNewOrder() {
       document.getElementById('usdt-input').value = '';
       document.getElementById('usdt-slip-file').value = '';
+      document.getElementById('usdt-slip-preview').style.display = 'none';
       calcINR();
       document.getElementById('step3-section').classList.add('hidden');
       document.getElementById('step1-section').classList.remove('hidden');
+      refreshHistory();
     }
 
     async function checkTokenStatus() {
