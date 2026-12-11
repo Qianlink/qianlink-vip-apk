@@ -3,116 +3,231 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QIANLINK VIP — Admin Panel</title>
+  <title>QianLink Admin Control</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #040d0a; color: #fff; padding: 16px; }
-    .container { max-width: 900px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-    .brand { font-size: 20px; font-weight: 900; color: #fbbf24; }
-    .card { background: #0a2e22; border: 1px solid #10b981; border-radius: 14px; padding: 16px; margin-bottom: 18px; }
-    input { padding: 10px; border-radius: 8px; border: 1px solid #059669; background: #040d0a; color: #fff; }
-    .btn { padding: 10px 16px; border: none; border-radius: 8px; background: #10b981; color: #000; font-weight: 800; cursor: pointer; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #064e3b; }
-    th { background: #040d0a; color: #34d399; }
-    .badge-agent { color: #fbbf24; font-weight: 800; }
-    .badge-user { color: #34d399; font-weight: 700; }
+    body { margin: 0; background: #090d16; color: #fff; padding: 14px; }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .title { font-size: 20px; font-weight: 900; color: #34d399; }
+    .box { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .box h3 { margin: 0 0 10px; font-size: 15px; color: #38bdf8; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { font-size: 11px; color: #9ca3af; display: block; margin-bottom: 4px; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151; background: #090d16; color: #fff; font-size: 14px; margin-bottom: 8px; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .btn-green { background: #10b981; color: #000; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-orange { background: #f59e0b; color: #000; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .order-item, .user-item { background: #090d16; border: 1px solid #1f2937; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="brand">QIANLINK VIP — Admin</div>
-      <a href="index.html" class="btn" style="text-decoration:none; background:#fbbf24;">Open App</a>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">QianLink Admin Control</div>
+      <a href="index.html" style="background:#f59e0b; color:#000; padding:7px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:13px;">Open App</a>
     </div>
 
-    <div class="card">
-      <h3 style="margin:0 0 10px; color:#fbbf24;">Telegram Support Link</h3>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input id="tg-url-input" type="url" placeholder="https://t.me" style="flex:1; min-width:200px;" />
-        <button class="btn" onclick="saveTgLink()">Save Link</button>
+    <!-- Desk Status -->
+    <div class="box" style="border-color:#f59e0b;">
+      <div style="font-size:14px; font-weight:800; color:#fbbf24; margin-bottom:6px;">Desk Status (1-Click ON/OFF)</div>
+      <div id="desk-label" style="font-size:13px; margin-bottom:10px; font-weight:700; color:#10b981;">Current Status: LIVE & OPEN</div>
+      <button id="desk-btn" class="btn btn-red" onclick="toggleDesk()">Stop / Close Public Desk</button>
+    </div>
+
+    <!-- 1. Rates & Limits -->
+    <div class="box">
+      <h3>1. Live INR Rates & Minimum USDT Limits</h3>
+      <div class="grid2">
+        <div><label>Gaming Rate</label><input id="r-gaming" type="number" /></div>
+        <div><label>Gaming Min</label><input id="m-gaming" type="number" /></div>
+        <div><label>Stock Rate</label><input id="r-stock" type="number" /></div>
+        <div><label>Stock Min</label><input id="m-stock" type="number" /></div>
+        <div><label>Mix Rate</label><input id="r-mix" type="number" /></div>
+        <div><label>Mix Min</label><input id="m-mix" type="number" /></div>
+        <div><label>Red Rate</label><input id="r-red" type="number" /></div>
+        <div><label>Red Min</label><input id="m-red" type="number" /></div>
+      </div>
+      <button class="btn btn-green" onclick="saveRates()">Save Rates & Limits</button>
+    </div>
+
+    <!-- 2. Wallet & Support Link (No Promo Box) -->
+    <div class="box">
+      <h3>2. Wallet & Telegram Support Settings</h3>
+      <label>TRC-20 Wallet Address</label>
+      <input id="trc-addr" type="text" placeholder="Enter TRC-20 Address" />
+      <label>Telegram Support Link</label>
+      <input id="tg-link" type="url" placeholder="https://t.me" />
+      <button class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
+    </div>
+
+    <!-- 3. Upload TRC-20 QR -->
+    <div class="box">
+      <h3>3. Upload TRC-20 QR (.JPG / .PNG)</h3>
+      <input id="qr-file" type="file" accept="image/*" />
+      <button class="btn btn-green" onclick="uploadQR()">Upload QR</button>
+      <div style="text-align:center; margin-top:10px;">
+        <img id="qr-preview" src="" alt="QR Preview" style="max-width:140px; border-radius:8px; display:none; margin:0 auto;" />
       </div>
     </div>
 
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <h3 style="margin:0; color:#fbbf24;">All Users & Agents</h3>
-        <input id="search-box" type="text" placeholder="Search Name, Phone, Agent..." onkeyup="renderTable()" />
-      </div>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Mobile</th>
-              <th>Role</th>
-              <th>Agent (Ref)</th>
-              <th>Balance</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="users-tbody"></tbody>
-        </table>
-      </div>
+    <!-- 4. Change Admin Password -->
+    <div class="box">
+      <h3>4. Change Admin Password</h3>
+      <input id="new-admin-pass" type="password" placeholder="Enter New Admin Password" />
+      <button class="btn btn-orange" onclick="saveAdminPass()">Update Password</button>
+    </div>
+
+    <!-- 5. Active Orders -->
+    <div class="box">
+      <h3>5. Active Orders</h3>
+      <div id="orders-list" style="color:#9ca3af; font-size:13px;">No active orders yet.</div>
+    </div>
+
+    <!-- 6. All Users & Agents List -->
+    <div class="box">
+      <h3>6. All Users & Agents List</h3>
+      <input id="user-search" type="text" placeholder="Search Name, Mobile, Agent..." onkeyup="renderUsers()" />
+      <div id="users-list"></div>
     </div>
   </div>
+
   <script>
-    document.getElementById('tg-url-input').value = localStorage.getItem('ql_tg_link') || '';
+    const defaultCfg = {
+      deskOpen: true,
+      rGaming: 106, mGaming: 500,
+      rStock: 117, mStock: 1000,
+      rMix: 127, mMix: 2000,
+      rRed: 145, mRed: 2500,
+      trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
+      tgLink: 'https://t.me',
+      qrImg: ''
+    };
 
-    function saveTgLink() {
-      const val = document.getElementById('tg-url-input').value.trim();
-      if (!val) return alert('Enter valid Telegram link');
-      localStorage.setItem('ql_tg_link', val);
-      alert('Telegram Support Link Saved!');
+    function getCfg() { return Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem('ql_cfg') || '{}')); }
+    function saveCfg(c) { localStorage.setItem('ql_cfg', JSON.stringify(c)); }
+
+    function loadAdminUI() {
+      const c = getCfg();
+      document.getElementById('r-gaming').value = c.rGaming;
+      document.getElementById('m-gaming').value = c.mGaming;
+      document.getElementById('r-stock').value = c.rStock;
+      document.getElementById('m-stock').value = c.mStock;
+      document.getElementById('r-mix').value = c.rMix;
+      document.getElementById('m-mix').value = c.mMix;
+      document.getElementById('r-red').value = c.rRed;
+      document.getElementById('m-red').value = c.mRed;
+      document.getElementById('trc-addr').value = c.trcAddr;
+      document.getElementById('tg-link').value = localStorage.getItem('ql_tg_link') || c.tgLink;
+
+      const lbl = document.getElementById('desk-label');
+      const btn = document.getElementById('desk-btn');
+      if (c.deskOpen) {
+        lbl.textContent = 'Current Status: LIVE & OPEN';
+        lbl.style.color = '#10b981';
+        btn.textContent = 'Stop / Close Public Desk';
+        btn.className = 'btn btn-red';
+      } else {
+        lbl.textContent = 'Current Status: CLOSED';
+        lbl.style.color = '#ef4444';
+        btn.textContent = 'Start / Open Public Desk';
+        btn.className = 'btn btn-green';
+      }
+
+      if (c.qrImg) {
+        const img = document.getElementById('qr-preview');
+        img.src = c.qrImg;
+        img.style.display = 'block';
+      }
+      renderOrders();
+      renderUsers();
     }
 
-    function getUsers() { return JSON.parse(localStorage.getItem('ql_users') || '[]'); }
-    function saveUsers(list) { localStorage.setItem('ql_users', JSON.stringify(list)); }
-
-    function addBalance(phone) {
-      const amt = prompt('Enter amount (+ to add, - to deduct):');
-      if (amt === null || isNaN(Number(amt))) return;
-      const users = getUsers();
-      const idx = users.findIndex(u => u.phone === phone);
-      if (idx !== -1) {
-        users[idx].balance = Number(users[idx].balance || 0) + Number(amt);
-        saveUsers(users);
-        renderTable();
-      }
+    function toggleDesk() {
+      const c = getCfg();
+      c.deskOpen = !c.deskOpen;
+      saveCfg(c);
+      loadAdminUI();
     }
 
-    function renderTable() {
-      const q = document.getElementById('search-box').value.toLowerCase();
-      const users = getUsers().filter(u =>
-        (u.name || '').toLowerCase().includes(q) ||
-        (u.phone || '').includes(q) ||
-        (u.id || '').toLowerCase().includes(q) ||
-        (u.referredBy || '').toLowerCase().includes(q)
-      );
+    function saveRates() {
+      const c = getCfg();
+      c.rGaming = Number(document.getElementById('r-gaming').value);
+      c.mGaming = Number(document.getElementById('m-gaming').value);
+      c.rStock = Number(document.getElementById('r-stock').value);
+      c.mStock = Number(document.getElementById('m-stock').value);
+      c.rMix = Number(document.getElementById('r-mix').value);
+      c.mMix = Number(document.getElementById('m-mix').value);
+      c.rRed = Number(document.getElementById('r-red').value);
+      c.mRed = Number(document.getElementById('m-red').value);
+      saveCfg(c);
+      alert('Rates & Limits Saved!');
+    }
 
-      const tbody = document.getElementById('users-tbody');
-      if (users.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#9ca3af;">No Users or Agents found.</td></tr>';
-        return;
-      }
+    function saveWalletAndSupport() {
+      const c = getCfg();
+      c.trcAddr = document.getElementById('trc-addr').value.trim();
+      const tg = document.getElementById('tg-link').value.trim();
+      c.tgLink = tg;
+      saveCfg(c);
+      localStorage.setItem('ql_tg_link', tg);
+      alert('Wallet Address & Support Link Saved!');
+    }
 
-      tbody.innerHTML = users.map(u => `
-        <tr>
-          <td>${u.id}</td>
-          <td>${u.name}</td>
-          <td>${u.phone}</td>
-          <td class="${u.role === 'agent' ? 'badge-agent' : 'badge-user'}">${u.role.toUpperCase()}</td>
-          <td>${u.referredBy || 'Direct'}</td>
-          <td>₹${Number(u.balance || 0).toFixed(2)}</td>
-          <td><button class="btn" style="padding:6px 10px; font-size:12px;" onclick="addBalance('${u.phone}')">+/- Bal</button></td>
-        </tr>
+    function uploadQR() {
+      const file = document.getElementById('qr-file').files[0];
+      if (!file) return alert('Select a QR image first!');
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const c = getCfg();
+        c.qrImg = e.target.result;
+        saveCfg(c);
+        loadAdminUI();
+        alert('TRC-20 QR Uploaded!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveAdminPass() {
+      const p = document.getElementById('new-admin-pass').value.trim();
+      if (!p) return alert('Enter new password');
+      localStorage.setItem('ql_admin_pass', p);
+      alert('Admin Password Updated!');
+    }
+
+    function renderOrders() {
+      const orders = JSON.parse(localStorage.getItem('ql_orders') || '[]');
+      const box = document.getElementById('orders-list');
+      if (!orders.length) { box.innerHTML = 'No active orders yet.'; return; }
+      box.innerHTML = orders.map(o => `
+        <div class="order-item">
+          <b style="color:#fbbf24;">${o.userId}</b> — ${o.fundType} (${o.usdt} USDT → <b style="color:#10b981;">₹${o.inr}</b>)<br/>
+          Bank: ${o.bankName} | A/C: ${o.accNo} | IFSC: ${o.ifsc}<br/>
+          <span style="font-size:11px; color:#9ca3af;">${o.time}</span>
+        </div>
       `).join('');
     }
 
-    renderTable();
+    function renderUsers() {
+      const q = document.getElementById('user-search').value.toLowerCase();
+      const users = JSON.parse(localStorage.getItem('ql_users') || '[]').filter(u =>
+        (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q)
+      );
+      const box = document.getElementById('users-list');
+      if (!users.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents registered yet.</div>'; return; }
+      box.innerHTML = users.map(u => `
+        <div class="user-item">
+          <b>${u.name}</b> (${u.id}) — <span style="color:${u.role==='agent'?'#fbbf24':'#34d399'}; font-weight:800;">${u.role.toUpperCase()}</span><br/>
+          Mobile: ${u.phone} | Agent: ${u.referredBy || 'Direct'} | Bal: ₹${u.balance || 0}
+        </div>
+      `).join('');
+    }
+
+    loadAdminUI();
   </script>
 </body>
 </html>
+
