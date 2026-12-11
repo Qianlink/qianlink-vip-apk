@@ -22,14 +22,14 @@
     .btn-orange { background: #f59e0b; color: #000; }
     .btn-red { background: #dc2626; color: #fff; }
     .card-item { background: #090d16; border: 1px solid #374151; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
-    .slip-img { max-width: 100%; max-height: 160px; border-radius: 8px; margin-top: 6px; border: 1px solid #374151; display: block; }
+    .slip-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 6px; border: 1px solid #374151; display: block; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="topbar">
       <div class="title">QianLink Admin Control</div>
-      <button onclick="syncFromCloud(true)" style="background:#10b981; color:#000; border:none; padding:7px 12px; border-radius:8px; font-weight:800; font-size:12px;">↻ Refresh Live</button>
+      <button onclick="syncFromTelegram(true)" style="background:#10b981; color:#000; border:none; padding:8px 14px; border-radius:8px; font-weight:900; font-size:13px; cursor:pointer;">↻ Refresh Live</button>
     </div>
 
     <div class="box" style="border-color:#f59e0b;">
@@ -79,8 +79,8 @@
     </div>
 
     <div class="box">
-      <h3>5. Active Orders (Agent & Client Details)</h3>
-      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading orders...</div>
+      <h3>5. Active Orders (Live from Telegram Bot)</h3>
+      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading live orders...</div>
     </div>
 
     <div class="box">
@@ -90,52 +90,123 @@
     </div>
   </div>
   <script>
-    const SHARED_CLOUD = "https://kvdb" + ".io/A2x9QianLinkVip99/db";
-    const defaultDB = {
-      cfg: {
-        deskOpen: true,
-        rGaming: 106, mGaming: 500,
-        rStock: 117, mStock: 1000,
-        rMix: 127, mMix: 2000,
-        rRed: 145, mRed: 2500,
-        trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
-        tgLink: 'https://t.me',
-        botToken: '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY',
-        chatId: '8956956503',
-        qrImg: '',
-        adminPass: 'admin123'
-      },
-      users: [],
-      orders: []
+    const BOT_TOKEN = '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
+    const CHAT_ID = '8956956503';
+    const TG_BASE = ['https://api', '.telegram.org/bot'].join('');
+
+    const defaultCfg = {
+      deskOpen: true,
+      rGaming: 106, mGaming: 500,
+      rStock: 117, mStock: 1000,
+      rMix: 127, mMix: 2000,
+      rRed: 145, mRed: 2500,
+      trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
+      tgLink: 'https://t.me',
+      botToken: BOT_TOKEN,
+      chatId: CHAT_ID,
+      qrImg: '',
+      adminPass: 'admin123'
     };
 
-    let db = JSON.parse(localStorage.getItem('ql_db') || JSON.stringify(defaultDB));
+    let db = JSON.parse(localStorage.getItem('ql_db') || JSON.stringify({ cfg: defaultCfg, users: [], orders: [] }));
+    db.cfg = Object.assign({}, defaultCfg, db.cfg || {});
 
-    async function syncFromCloud(showMsg) {
-      try {
-        const res = await fetch(SHARED_CLOUD + '?t=' + Date.now());
-        if (res.ok) {
-          const remote = await res.json();
-          if (remote && remote.cfg) {
-            db = Object.assign({}, defaultDB, remote);
-            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
-            try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
-          }
-        }
-        if (showMsg) alert('Live Data Refreshed!');
-      } catch (e) {}
-      loadAdminUI();
+    function saveLocal() {
+      try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
     }
 
-    async function pushToCloud() {
-      try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
+    async function pushConfigToTg() {
+      saveLocal();
+      const b = db.cfg.botToken || BOT_TOKEN;
+      const c = db.cfg.chatId || CHAT_ID;
+      const cfgCopy = Object.assign({}, db.cfg, { qrImg: '' });
+      const text = '#QLCFG ' + JSON.stringify(cfgCopy);
       try {
-        await fetch(SHARED_CLOUD, {
+        await fetch(TG_BASE + b + '/sendMessage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(db)
+          body: JSON.stringify({ chat_id: c, text: text })
         });
-      } catch (e) {}
+      } catch(e) {}
+    }
+
+    async function getTgFileUrl(fileId, token) {
+      try {
+        const r = await fetch(TG_BASE + token + '/getFile?file_id=' + fileId);
+        const j = await r.json();
+        if (j.ok && j.result && j.result.file_path) {
+          return ['https://api', '.telegram.org/file/bot', token, '/', j.result.file_path].join('');
+        }
+      } catch(e) {}
+      return '';
+    }
+    async function syncFromTelegram(showAlert) {
+      const b = db.cfg.botToken || BOT_TOKEN;
+      try {
+        const res = await fetch(TG_BASE + b + '/getUpdates?limit=100');
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.result)) {
+          for (const upd of data.result) {
+            const msg = upd.message || upd.channel_post;
+            if (!msg) continue;
+            const txt = msg.caption || msg.text || '';
+
+            if (txt.startsWith('#QLCFG ')) {
+              try {
+                const parsedCfg = JSON.parse(txt.replace('#QLCFG ', ''));
+                const oldQr = db.cfg.qrImg;
+                db.cfg = Object.assign({}, db.cfg, parsedCfg);
+                if (!db.cfg.qrImg && oldQr) db.cfg.qrImg = oldQr;
+              } catch(e) {}
+            } else if (txt.startsWith('#QLUSR ')) {
+              try {
+                const u = JSON.parse(txt.replace('#QLUSR ', ''));
+                const uIdx = db.users.findIndex(x => x.phone === u.phone);
+                if (uIdx === -1) db.users.push(u);
+                else db.users[uIdx] = u;
+              } catch(e) {}
+            } else if (txt.includes('#QLORD ')) {
+              try {
+                const jsonPart = txt.split('#QLORD ')[1];
+                const ord = JSON.parse(jsonPart);
+                if (msg.photo && msg.photo.length) {
+                  const bestPhoto = msg.photo[msg.photo.length - 1];
+                  ord.usdtFileId = bestPhoto.file_id;
+                }
+                const oIdx = db.orders.findIndex(x => x.token === ord.token);
+                if (oIdx === -1) {
+                  db.orders.push(ord);
+                } else if (ord.usdtFileId) {
+                  db.orders[oIdx].usdtFileId = ord.usdtFileId;
+                }
+              } catch(e) {}
+            } else if (txt.includes('#QLPAID ')) {
+              try {
+                const token = txt.split('#QLPAID ')[1].trim().split(/\s+/)[0];
+                const oIdx = db.orders.findIndex(x => x.token === token);
+                if (oIdx !== -1) {
+                  db.orders[oIdx].status = 'PAID';
+                  if (msg.photo && msg.photo.length) {
+                    db.orders[oIdx].paidFileId = msg.photo[msg.photo.length - 1].file_id;
+                  }
+                }
+              } catch(e) {}
+            }
+          }
+
+          for (const o of db.orders) {
+            if (o.usdtFileId && !o.usdtSlipUrl) {
+              o.usdtSlipUrl = await getTgFileUrl(o.usdtFileId, b);
+            }
+            if (o.paidFileId && !o.paidSlipUrl) {
+              o.paidSlipUrl = await getTgFileUrl(o.paidFileId, b);
+            }
+          }
+          saveLocal();
+        }
+        if (showAlert) alert('Live Orders & Users Synced from Telegram!');
+      } catch(e) {}
+      loadAdminUI();
     }
 
     function loadAdminUI() {
@@ -168,11 +239,9 @@
       renderOrders();
       renderUsers();
     }
-
-    async function toggleDesk() { await syncFromCloud(false); db.cfg.deskOpen = !db.cfg.deskOpen; await pushToCloud(); loadAdminUI(); }
+    async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushConfigToTg(); loadAdminUI(); }
 
     async function saveRates() {
-      await syncFromCloud(false);
       db.cfg.rGaming = Number(document.getElementById('r-gaming').value);
       db.cfg.mGaming = Number(document.getElementById('m-gaming').value);
       db.cfg.rStock = Number(document.getElementById('r-stock').value);
@@ -181,17 +250,16 @@
       db.cfg.mMix = Number(document.getElementById('m-mix').value);
       db.cfg.rRed = Number(document.getElementById('r-red').value);
       db.cfg.mRed = Number(document.getElementById('m-red').value);
-      await pushToCloud();
+      await pushConfigToTg();
       alert('Rates & Limits Saved Live!');
     }
 
     async function saveWalletAndSupport() {
-      await syncFromCloud(false);
       db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
       db.cfg.tgLink = document.getElementById('tg-link').value.trim();
       db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
       db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
-      await pushToCloud();
+      await pushConfigToTg();
       alert('Settings Saved Live!');
     }
 
@@ -200,18 +268,10 @@
       if (!file) return alert('Select QR image first!');
       const reader = new FileReader();
       reader.onload = function(e) {
-        const img = new Image();
-        img.onload = async function() {
-          await syncFromCloud(false);
-          const canvas = document.createElement('canvas');
-          canvas.width = 220; canvas.height = 220;
-          canvas.getContext('2d').drawImage(img, 0, 0, 220, 220);
-          db.cfg.qrImg = canvas.toDataURL('image/jpeg', 0.7);
-          await pushToCloud();
-          loadAdminUI();
-          alert('QR Uploaded Live!');
-        };
-        img.src = e.target.result;
+        db.cfg.qrImg = e.target.result;
+        saveLocal();
+        loadAdminUI();
+        alert('QR Uploaded!');
       };
       reader.readAsDataURL(file);
     }
@@ -219,62 +279,53 @@
     async function saveAdminPass() {
       const p = document.getElementById('new-admin-pass').value.trim();
       if (!p) return alert('Enter password');
-      await syncFromCloud(false);
       db.cfg.adminPass = p;
-      await pushToCloud();
+      await pushConfigToTg();
       alert('Admin Password Updated!');
     }
 
-    function markOrderPaid(token) {
+    async function markOrderPaid(token) {
       const file = document.getElementById('paid-file-' + token).files[0];
       if (!file) return alert('Select INR Paid Slip image first!');
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = async function() {
-          await syncFromCloud(false);
-          const canvas = document.createElement('canvas');
-          const scale = img.width > 360 ? (360 / img.width) : 1;
-          canvas.width = img.width * scale; canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const b = db.cfg.botToken || BOT_TOKEN;
+      const c = db.cfg.chatId || CHAT_ID;
+
+      const fd = new FormData();
+      fd.append('chat_id', c);
+      fd.append('photo', file);
+      fd.append('caption', '✅ INR PAID SLIP\n#QLPAID ' + token);
+
+      try {
+        const res = await fetch(TG_BASE + b + '/sendPhoto', { method: 'POST', body: fd });
+        const j = await res.json();
+        if (j.ok) {
           const idx = db.orders.findIndex(o => o.token === token);
           if (idx !== -1) {
             db.orders[idx].status = 'PAID';
-            db.orders[idx].paidSlip = canvas.toDataURL('image/jpeg', 0.6);
-            await pushToCloud();
-            alert('Order ' + token + ' Marked PAID!');
-            renderOrders();
+            if (j.result.photo && j.result.photo.length) {
+              db.orders[idx].paidFileId = j.result.photo[j.result.photo.length - 1].file_id;
+              db.orders[idx].paidSlipUrl = await getTgFileUrl(db.orders[idx].paidFileId, b);
+            }
           }
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+          saveLocal();
+          alert('Order ' + token + ' Marked PAID!');
+          renderOrders();
+        }
+      } catch(e) {
+        alert('Error uploading slip.');
+      }
     }
 
     function renderOrders() {
       const box = document.getElementById('orders-list');
-      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet.'; return; }
-      box.innerHTML = db.orders.slice().reverse().map(o => `
-        <div class="card-item" style="border-color:${o.status==='PAID'?'#10b981':'#f59e0b'};">
-          <div style="display:flex; justify-content:space-between;">
-            <b style="color:#fbbf24;">Token: ${o.token}</b>
-            <span style="font-weight:800; color:${o.status==='PAID'?'#10b981':'#f59e0b'};">${o.status}</span>
-          </div>
-          <div><b>Client:</b> ${o.clientName} (${o.clientPhone} / ${o.clientId})</div>
-          <div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">${o.agentInfo}</span></div>
-          <div><b>Fund:</b> ${o.fundName} | <b>${o.usdt} USDT → ₹${o.inr}</b></div>
-          <div><b>Bank:</b> ${o.holder} | A/C: ${o.acc} | IFSC: ${o.ifsc}</div>
-          ${o.usdtSlip ? `<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="${o.usdtSlip}" class="slip-img" /></div>` : ''}
-          ${o.status === 'PAID'
-            ? `<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b><img src="${o.paidSlip}" class="slip-img" /></div>`
-            : `<div style="margin-top:8px;">
-                <label>Upload INR Paid Slip:</label>
-                <input id="paid-file-${o.token}" type="file" accept="image/*" />
-                <button class="btn btn-green" onclick="markOrderPaid('${o.token}')">Upload Slip & Mark PAID</button>
-              </div>`
-          }
-        </div>
-      `).join('');
+      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh Live.'; return; }
+      box.innerHTML = db.orders.slice().reverse().map(o => {
+        const uSlip = o.usdtSlipUrl ? '<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="' + o.usdtSlipUrl + '" class="slip-img" /></div>' : '';
+        const pBlock = o.status === 'PAID'
+          ? '<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>'
+          : '<div style="margin-top:8px;"><label>Upload INR Paid Slip:</label><input id="paid-file-' + o.token + '" type="file" accept="image/*" /><button class="btn btn-green" onclick="markOrderPaid(\'' + o.token + '\')">Upload Slip & Mark PAID</button></div>';
+        return '<div class="card-item" style="border-color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#fbbf24;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + pBlock + '</div>';
+      }).join('');
     }
 
     function renderUsers() {
@@ -283,21 +334,13 @@
         (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q) || (u.referredBy || '').toLowerCase().includes(q)
       );
       const box = document.getElementById('users-list');
-      if (!list.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents registered yet.</div>'; return; }
-      box.innerHTML = list.slice().reverse().map(u => `
-        <div class="card-item" style="border-color:${u.role==='agent'?'#fbbf24':'#10b981'};">
-          <div style="display:flex; justify-content:space-between;">
-            <b>${u.name} (${u.id})</b>
-            <span style="color:${u.role==='agent'?'#fbbf24':'#34d399'}; font-weight:900;">${u.role.toUpperCase()}</span>
-          </div>
-          <div><b>Mobile:</b> ${u.phone}</div>
-          <div><b>Password:</b> <span style="color:#f87171;">${u.pass}</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">${u.pin}</span></div>
-          <div><b>Joined Under Agent Code:</b> <b style="color:#fbbf24;">${u.referredBy || 'Direct'}</b></div>
-        </div>
-      `).join('');
+      if (!list.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents found yet.</div>'; return; }
+      box.innerHTML = list.slice().reverse().map(u => {
+        return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#fbbf24' : '#10b981') + ';"><div style="display:flex; justify-content:space-between;"><b>' + u.name + ' (' + u.id + ')</b><span style="color:' + (u.role === 'agent' ? '#fbbf24' : '#34d399') + '; font-weight:900;">' + u.role.toUpperCase() + '</span></div><div><b>Mobile:</b> ' + u.phone + '</div><div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div><div><b>Joined Under Agent Code:</b> <b style="color:#fbbf24;">' + (u.referredBy || 'Direct') + '</b></div></div>';
+      }).join('');
     }
 
-    syncFromCloud(false);
+    syncFromTelegram(false);
   </script>
 </body>
 </html>
