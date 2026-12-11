@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.qianlink.twa",
+        "sha256_cert_fingerprints": ["33:BC:E6:96:B8:AB:B4:E1:A3:F2:27:82:4E:9F:4B:00:D0:D7:55:80:8C:51:5F:76:DA:F4:EC:B2:0F:B8:4C:2B"]
+      }
+    }]
