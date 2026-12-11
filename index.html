@@ -44,7 +44,6 @@
         <button id="logout-btn" onclick="logout()" class="hidden" style="margin-top:6px; background:#dc2626; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700;">Logout</button>
       </div>
     </div>
-    <!-- AUTH SECTION -->
     <div id="auth-section" class="card">
       <div class="tabs">
         <button id="tab-login" class="tab active" onclick="switchAuth('login')">Login</button>
@@ -82,12 +81,10 @@
         <button class="btn btn-gold" onclick="handleRegister()">Create Account</button>
       </div>
     </div>
-
-    <!-- SCREEN 1: EXCHANGE DESK -->
     <div id="step1-section" class="hidden">
       <div id="agent-ref-card" class="card hidden" style="border-color:#fbbf24;">
         <div style="font-size:12px; color:#fbbf24; font-weight:800; margin-bottom:4px;">Your Unique Agent Reference ID: <span id="agent-ref-code" style="color:#34d399; font-size:15px;">AG-000000</span></div>
-        <div style="font-size:11px; color:#9ca3af; margin-bottom:6px;">Share either this Reference ID or your Direct Link with clients:</div>
+        <div style="font-size:11px; color:#9ca3af; margin-bottom:6px;">Share this Reference ID or Direct Link with clients:</div>
         <div style="display:flex; gap:6px;">
           <input id="agent-link-box" type="text" readonly style="margin:0; font-size:12px;" />
           <button onclick="copyText('agent-link-box', 'Agent Direct Link Copied!')" style="background:#fbbf24; color:#000; border:none; border-radius:8px; padding:0 12px; font-weight:800;">Copy Link</button>
@@ -152,7 +149,6 @@
         <div id="token-status-result" style="margin-top:10px;"></div>
       </div>
     </div>
-    <!-- SCREEN 2: SCAN QR & UPLOAD SLIP -->
     <div id="step2-section" class="card hidden">
       <button onclick="backToStep1()" style="background:#1e293b; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:12px; margin-bottom:12px;">← Back to Edit Details</button>
       <div style="font-size:12px; color:#9ca3af; font-weight:800; margin-bottom:10px;">STEP 2: SCAN QR / SEND USDT (TRC-20)</div>
@@ -176,7 +172,6 @@
       <button class="btn" onclick="submitOrder()">✅ Submit Receipt & Generate Token</button>
     </div>
 
-    <!-- SCREEN 3: ORDER SUBMITTED -->
     <div id="step3-section" class="card hidden" style="text-align:center; background:#06281e; border-color:#10b981;">
       <h2 style="margin:6px 0 12px;">🎉 Order Submitted!</h2>
       <div id="s3-timer" style="display:inline-block; background:#3f2e06; border:1px solid #f59e0b; color:#fbbf24; padding:7px 16px; border-radius:20px; font-weight:800; font-size:14px; margin-bottom:14px;">⏳ Settlement Timer: 59:59</div>
@@ -195,7 +190,6 @@
     </div>
   </div>
 
-  <!-- FORGOT PASSWORD MODAL -->
   <div id="pin-modal" class="modal hidden">
     <div class="card" style="width:100%; max-width:360px;">
       <h3 style="margin:0 0 12px; color:#fbbf24;">Reset Password via PIN</h3>
@@ -217,6 +211,8 @@
         rRed: 145, mRed: 2500,
         trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
         tgLink: 'https://t.me',
+        botToken: '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY',
+        chatId: '8956956503',
         qrImg: ''
       },
       users: [],
@@ -229,13 +225,16 @@
 
     async function syncFromCloud() {
       try {
-        const savedBlob = localStorage.getItem('ql_blob_url') || CLOUD_URL;
-        const res = await fetch(savedBlob);
-        if (res.ok) {
-          const remote = await res.json();
-          if (remote && remote.cfg) {
-            db = Object.assign({}, defaultDB, remote);
-            localStorage.setItem('ql_db', JSON.stringify(db));
+        const savedBlob = localStorage.getItem('ql_blob_url');
+        if (savedBlob) {
+          const res = await fetch(savedBlob);
+          if (res.ok) {
+            const remote = await res.json();
+            if (remote && remote.cfg) {
+              db = Object.assign({}, defaultDB, remote);
+              db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+              localStorage.setItem('ql_db', JSON.stringify(db));
+            }
           }
         }
       } catch (e) {}
@@ -308,6 +307,7 @@
       localStorage.setItem('ql_current_user', JSON.stringify(user));
       initExchange(user);
     }
+
     function initExchange(user) {
       applyLiveSettings();
       const c = db.cfg;
@@ -331,7 +331,6 @@
       document.getElementById('disp-m-red').textContent = 'Min: ' + c.mRed + ' USDT';
       selectFund(currentCat);
     }
-
     function getCatDetails(cat) {
       const c = db.cfg;
       if (cat === 'stock') return { name: 'Stock Funds', rate: c.rStock, min: c.mStock };
@@ -355,6 +354,7 @@
       const amt = Number(document.getElementById('usdt-input').value || 0);
       document.getElementById('inr-total-txt').textContent = '₹' + (amt * d.rate).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
+
     function goToStep2() {
       const c = db.cfg;
       if (!c.deskOpen) return alert('Public Desk is currently CLOSED by Admin.');
@@ -415,6 +415,29 @@
         db.orders.push(order);
         await pushToCloud();
 
+        const bToken = db.cfg.botToken || '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
+        const cId = db.cfg.chatId || '8956956503';
+        if (bToken && cId) {
+          const msg = `🚨 NEW USDT ORDER (${token})\n\n` +
+            `👤 Client: ${user.name} (${user.phone} / ${user.id})\n` +
+            `🤝 Agent: ${agentText}\n` +
+            `💰 Fund: ${d.name}\n` +
+            `💵 Amount: ${usdt} USDT → ₹${inr}\n\n` +
+            `🏦 Bank Details:\n` +
+            `• Name: ${order.holder}\n` +
+            `• A/C: ${order.acc}\n` +
+            `• IFSC: ${order.ifsc}`;
+
+          try {
+            const blob = await (await fetch(e.target.result)).blob();
+            const fd = new FormData();
+            fd.append('chat_id', cId);
+            fd.append('photo', blob, 'slip.jpg');
+            fd.append('caption', msg);
+            fetch('https://telegram.org' + bToken + '/sendPhoto', { method: 'POST', body: fd });
+          } catch (err) {}
+        }
+
         document.getElementById('s3-token').textContent = token;
         document.getElementById('s3-payout').textContent = '₹' + inr;
         document.getElementById('step2-section').classList.add('hidden');
@@ -423,6 +446,7 @@
       };
       reader.readAsDataURL(file);
     }
+
     function startTimer(startMs, elemId) {
       if (timerInterval) clearInterval(timerInterval);
       function tick() {
