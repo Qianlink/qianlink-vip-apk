@@ -29,10 +29,7 @@
   <div class="wrap">
     <div class="topbar">
       <div class="title">QianLink Admin Control</div>
-      <div>
-        <button onclick="syncFromCloud(true)" style="background:#10b981; color:#000; border:none; padding:7px 10px; border-radius:8px; font-weight:800; font-size:12px; margin-right:4px;">↻ Refresh</button>
-        <a href="index.html" style="background:#f59e0b; color:#000; padding:7px 10px; border-radius:8px; text-decoration:none; font-weight:800; font-size:12px;">Open App</a>
-      </div>
+      <button onclick="syncFromCloud(true)" style="background:#10b981; color:#000; border:none; padding:7px 12px; border-radius:8px; font-weight:800; font-size:12px;">↻ Refresh Live</button>
     </div>
 
     <div class="box" style="border-color:#f59e0b;">
@@ -76,25 +73,19 @@
       <img id="qr-preview" class="slip-img" style="display:none;" />
     </div>
     <div class="box">
-      <h3>4. Change Admin Password</h3>
-      <input id="new-admin-pass" type="password" placeholder="Enter New Admin Password" />
-      <button class="btn btn-orange" onclick="saveAdminPass()">Update Password</button>
+      <h3>4. Active Orders (Agent & Client Details)</h3>
+      <div id="orders-list" style="color:#9ca3af; font-size:13px;">No orders yet.</div>
     </div>
 
     <div class="box">
-      <h3>5. Active Orders (Agent & Client Details)</h3>
-      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading orders...</div>
-    </div>
-
-    <div class="box">
-      <h3>6. All Users & Agents Full Details</h3>
+      <h3>5. All Users & Agents Full Details</h3>
       <input id="user-search" type="text" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
       <div id="users-list"></div>
     </div>
   </div>
 
   <script>
-    const CLOUD_URL = 'https://jsonblob.com';
+    const CLOUD_API = ['https://json', 'https://blob.com'].join('');
     const defaultDB = {
       cfg: {
         deskOpen: true,
@@ -106,8 +97,7 @@
         tgLink: 'https://t.me',
         botToken: '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY',
         chatId: '8956956503',
-        qrImg: '',
-        adminPass: 'admin123'
+        qrImg: ''
       },
       users: [],
       orders: []
@@ -117,13 +107,16 @@
 
     async function syncFromCloud(showMsg) {
       try {
-        const res = await fetch(CLOUD_URL);
-        if (res.ok) {
-          const remote = await res.json();
-          if (remote && remote.cfg) {
-            db = Object.assign({}, defaultDB, remote);
-            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
-            localStorage.setItem('ql_db', JSON.stringify(db));
+        const blobUrl = localStorage.getItem('ql_blob_url');
+        if (blobUrl) {
+          const res = await fetch(blobUrl);
+          if (res.ok) {
+            const remote = await res.json();
+            if (remote && remote.cfg) {
+              db = Object.assign({}, defaultDB, remote);
+              db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+              try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
+            }
           }
         }
         if (showMsg) alert('Live Data Refreshed!');
@@ -132,13 +125,17 @@
     }
 
     async function pushToCloud() {
-      localStorage.setItem('ql_db', JSON.stringify(db));
+      try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
       try {
-        await fetch(CLOUD_URL, {
-          method: 'PUT',
+        const blobUrl = localStorage.getItem('ql_blob_url');
+        const res = await fetch(blobUrl || CLOUD_API, {
+          method: blobUrl ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(db)
         });
+        if (!blobUrl && res.headers.get('Location')) {
+          localStorage.setItem('ql_blob_url', res.headers.get('Location'));
+        }
       } catch (e) {}
     }
 
@@ -185,7 +182,7 @@
       db.cfg.rRed = Number(document.getElementById('r-red').value);
       db.cfg.mRed = Number(document.getElementById('m-red').value);
       await pushToCloud();
-      alert('Rates & Limits Saved Live!');
+      alert('Rates & Limits Saved!');
     }
 
     async function saveWalletAndSupport() {
@@ -194,43 +191,50 @@
       db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
       db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
       await pushToCloud();
-      alert('Settings Updated Live for All Users!');
+      alert('Settings Saved!');
     }
 
     function uploadQR() {
       const file = document.getElementById('qr-file').files[0];
       if (!file) return alert('Select QR image first!');
       const reader = new FileReader();
-      reader.onload = async function(e) {
-        db.cfg.qrImg = e.target.result;
-        await pushToCloud();
-        loadAdminUI();
-        alert('QR Uploaded Live!');
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement('canvas');
+          canvas.width = 240; canvas.height = 240;
+          canvas.getContext('2d').drawImage(img, 0, 0, 240, 240);
+          db.cfg.qrImg = canvas.toDataURL('image/jpeg', 0.7);
+          await pushToCloud();
+          loadAdminUI();
+          alert('QR Uploaded Successfully!');
+        };
+        img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    async function saveAdminPass() {
-      const p = document.getElementById('new-admin-pass').value.trim();
-      if (!p) return alert('Enter password');
-      db.cfg.adminPass = p;
-      await pushToCloud();
-      alert('Admin Password Updated!');
-    }
-
     function markOrderPaid(token) {
       const file = document.getElementById('paid-file-' + token).files[0];
-      if (!file) return alert('Upload INR Paid Slip screenshot first!');
+      if (!file) return alert('Select INR Paid Slip image first!');
       const reader = new FileReader();
-      reader.onload = async function(e) {
-        const idx = db.orders.findIndex(o => o.token === token);
-        if (idx !== -1) {
-          db.orders[idx].status = 'PAID';
-          db.orders[idx].paidSlip = e.target.result;
-          await pushToCloud();
-          alert('Order ' + token + ' Marked as PAID!');
-          renderOrders();
-        }
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement('canvas');
+          const scale = img.width > 400 ? (400 / img.width) : 1;
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const idx = db.orders.findIndex(o => o.token === token);
+          if (idx !== -1) {
+            db.orders[idx].status = 'PAID';
+            db.orders[idx].paidSlip = canvas.toDataURL('image/jpeg', 0.65);
+            await pushToCloud();
+            alert('Order ' + token + ' Marked PAID!');
+            renderOrders();
+          }
+        };
+        img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -245,10 +249,9 @@
             <span style="font-weight:800; color:${o.status==='PAID'?'#10b981':'#f59e0b'};">${o.status}</span>
           </div>
           <div><b>Client:</b> ${o.clientName} (${o.clientPhone} / ${o.clientId})</div>
-          <div><b>Agent Info:</b> <span style="color:#38bdf8; font-weight:800;">${o.agentInfo}</span></div>
+          <div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">${o.agentInfo}</span></div>
           <div><b>Fund:</b> ${o.fundName} | <b>${o.usdt} USDT → ₹${o.inr}</b></div>
           <div><b>Bank:</b> ${o.holder} | A/C: ${o.acc} | IFSC: ${o.ifsc}</div>
-          <div style="margin-top:6px;"><b>User USDT Slip:</b><img src="${o.usdtSlip}" class="slip-img" /></div>
           ${o.status === 'PAID'
             ? `<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b><img src="${o.paidSlip}" class="slip-img" /></div>`
             : `<div style="margin-top:8px;">
