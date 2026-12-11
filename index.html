@@ -6,8 +6,7 @@
   <title>QIANLINK USDT ⇄ INR PRO</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
- <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
+  <script src="https://cloudflare.com"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     body { margin: 0; background: #070b12; color: #fff; min-height: 100vh; padding: 14px; display: flex; flex-direction: column; align-items: center; }
@@ -29,7 +28,7 @@
     .cat-rate { font-size: 22px; font-weight: 900; color: #34d399; margin: 4px 0; }
     .cat-min { font-size: 11px; color: #fbbf24; font-weight: 700; }
     .inr-banner { background: linear-gradient(135deg, #064e3b, #0f766e); border: 1px solid #10b981; border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 14px; }
-    .hist-item { background: #070b12; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12px; line-height: 1.5; }
+    .hist-item { background: #070b12; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
     .hidden { display: none !important; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
   </style>
@@ -47,7 +46,7 @@
         <button id="logout-btn" onclick="logout()" class="hidden" style="margin-top:6px; background:#dc2626; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700;">Logout</button>
       </div>
     </div>
-
+    <!-- LOGIN & REGISTER SECTION -->
     <div id="auth-section" class="card">
       <div class="tabs">
         <button id="tab-login" class="tab active" onclick="switchAuth('login')">Login</button>
@@ -84,6 +83,22 @@
         <button class="btn btn-gold" onclick="handleRegister()">Create Account</button>
       </div>
     </div>
+
+    <!-- MAIN NAVIGATION TABS (EXCHANGE DESK vs HISTORY) -->
+    <div id="main-nav-tabs" class="tabs hidden" style="background:#0f172a; padding:6px; border-radius:12px; border:1px solid #1e293b;">
+      <button id="nav-desk-btn" class="tab active" onclick="switchMainTab('desk')">💱 Exchange Desk</button>
+      <button id="nav-hist-btn" class="tab" onclick="switchMainTab('history')">📜 History</button>
+    </div>
+
+    <!-- HISTORY TAB VIEW (HIDDEN BY DEFAULT UNTIL CLICKED) -->
+    <div id="history-tab-section" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div id="history-title" style="font-size:14px; color:#fbbf24; font-weight:900;">📜 MY DEPOSIT HISTORY</div>
+        <button onclick="refreshHistory()" style="background:#10b981; color:#000; border:none; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:800;">↻ Refresh</button>
+      </div>
+      <div id="my-history-list" style="color:#9ca3af; font-size:13px;">Loading history...</div>
+    </div>
+    <!-- SCREEN 1: EXCHANGE DESK -->
     <div id="step1-section" class="hidden">
       <div id="agent-ref-card" class="card hidden" style="border-color:#fbbf24;">
         <div style="font-size:12px; color:#fbbf24; font-weight:800; margin-bottom:4px;">Your Unique Agent Reference ID: <span id="agent-ref-code" style="color:#34d399; font-size:15px;">AG-000000</span></div>
@@ -151,17 +166,9 @@
         </div>
         <div id="token-status-result" style="margin-top:10px;"></div>
       </div>
-
-      <!-- CLIENT & AGENT DEPOSIT HISTORY SECTION -->
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <div id="history-title" style="font-size:12px; color:#fbbf24; font-weight:800;">📜 MY DEPOSIT HISTORY</div>
-          <button onclick="refreshHistory()" style="background:#1e293b; color:#38bdf8; border:1px solid #334155; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700;">↻ Refresh</button>
-        </div>
-        <div id="my-history-list" style="color:#9ca3af; font-size:12px;">No deposit history found.</div>
-      </div>
     </div>
 
+    <!-- SCREEN 2: SCAN QR & UPLOAD SLIP -->
     <div id="step2-section" class="card hidden">
       <button onclick="backToStep1()" style="background:#1e293b; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:12px; margin-bottom:12px;">← Back to Edit Details</button>
       <div style="font-size:12px; color:#9ca3af; font-weight:800; margin-bottom:10px;">STEP 2: SCAN QR / SEND USDT (TRC-20)</div>
@@ -186,6 +193,7 @@
       <button id="submit-order-btn" class="btn" onclick="submitOrder()">✅ Submit Receipt & Generate Token</button>
     </div>
 
+    <!-- SCREEN 3: ORDER SUBMITTED -->
     <div id="step3-section" class="card hidden" style="text-align:center; background:#06281e; border-color:#10b981;">
       <h2 style="margin:6px 0 12px;">🎉 Order Submitted!</h2>
       <div id="s3-timer" style="display:inline-block; background:#3f2e06; border:1px solid #f59e0b; color:#fbbf24; padding:7px 16px; border-radius:20px; font-weight:800; font-size:14px; margin-bottom:14px;">⏳ Settlement Timer: 59:59</div>
@@ -204,6 +212,7 @@
     </div>
   </div>
 
+  <!-- FORGOT PASSWORD MODAL -->
   <div id="pin-modal" class="modal hidden">
     <div class="card" style="width:100%; max-width:360px;">
       <h3 style="margin:0 0 12px; color:#fbbf24;">Reset Password via PIN</h3>
@@ -215,8 +224,7 @@
     </div>
   </div>
   <script>
-   const CLOUD_API = "https://json" + "blob.com/api/jsonBlob";
-
+    const SHARED_CLOUD = "https://kvdb" + ".io/A2x9QianLinkVip99/db";
     const defaultDB = {
       cfg: {
         deskOpen: true,
@@ -240,16 +248,13 @@
 
     async function syncFromCloud() {
       try {
-        const blobUrl = localStorage.getItem('ql_blob_url');
-        if (blobUrl) {
-          const res = await fetch(blobUrl);
-          if (res.ok) {
-            const remote = await res.json();
-            if (remote && remote.cfg) {
-              db = Object.assign({}, defaultDB, remote);
-              db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
-              try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
-            }
+        const res = await fetch(SHARED_CLOUD + '?t=' + Date.now());
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && remote.cfg) {
+            db = Object.assign({}, defaultDB, remote);
+            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+            try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
           }
         }
       } catch (e) {}
@@ -259,15 +264,11 @@
     async function pushToCloud() {
       try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
       try {
-        const blobUrl = localStorage.getItem('ql_blob_url');
-        const res = await fetch(blobUrl || CLOUD_API, {
-          method: blobUrl ? 'PUT' : 'POST',
+        await fetch(SHARED_CLOUD, {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(db)
         });
-        if (!blobUrl && res.headers.get('Location')) {
-          localStorage.setItem('ql_blob_url', res.headers.get('Location'));
-        }
       } catch (e) {}
     }
 
@@ -323,11 +324,27 @@
       initExchange(user);
     }
 
+    function switchMainTab(tab) {
+      document.getElementById('nav-desk-btn').classList.toggle('active', tab === 'desk');
+      document.getElementById('nav-hist-btn').classList.toggle('active', tab === 'history');
+      if (tab === 'history') {
+        document.getElementById('step1-section').classList.add('hidden');
+        document.getElementById('step2-section').classList.add('hidden');
+        document.getElementById('step3-section').classList.add('hidden');
+        document.getElementById('history-tab-section').classList.remove('hidden');
+        refreshHistory();
+      } else {
+        document.getElementById('history-tab-section').classList.add('hidden');
+        document.getElementById('step1-section').classList.remove('hidden');
+      }
+    }
+
     function initExchange(user) {
       applyLiveSettings();
       const c = db.cfg;
       document.getElementById('auth-section').classList.add('hidden');
       document.getElementById('logout-btn').classList.remove('hidden');
+      document.getElementById('main-nav-tabs').classList.remove('hidden');
       document.getElementById('step1-section').classList.remove('hidden');
 
       if (user.role === 'agent') {
@@ -348,7 +365,6 @@
       document.getElementById('disp-r-red').textContent = '₹' + c.rRed;
       document.getElementById('disp-m-red').textContent = 'Min: ' + c.mRed + ' USDT';
       selectFund(currentCat);
-      renderMyHistory(user);
     }
 
     async function refreshHistory() {
@@ -433,18 +449,17 @@
       document.getElementById('s2-inr').textContent = '₹' + inr;
       document.getElementById('s2-trc-addr').value = c.trcAddr;
 
-     const qrImgEl = document.getElementById('s2-qr-img');
-if (c.qrImg) {
-  qrImgEl.src = c.qrImg;
-} else {
-  const tmpDiv = document.createElement('div');
-  new QRCode(tmpDiv, { text: c.trcAddr, width: 180, height: 180 });
-  setTimeout(() => {
-    const cvs = tmpDiv.querySelector('canvas');
-    if (cvs) qrImgEl.src = cvs.toDataURL('image/png');
-  }, 50);
-}
-
+      const qrImgEl = document.getElementById('s2-qr-img');
+      if (c.qrImg) {
+        qrImgEl.src = c.qrImg;
+      } else {
+        const tmpDiv = document.createElement('div');
+        new QRCode(tmpDiv, { text: c.trcAddr, width: 180, height: 180 });
+        setTimeout(() => {
+          const cvs = tmpDiv.querySelector('canvas');
+          if (cvs) qrImgEl.src = cvs.toDataURL('image/png');
+        }, 50);
+      }
 
       document.getElementById('step1-section').classList.add('hidden');
       document.getElementById('step2-section').classList.remove('hidden');
@@ -477,12 +492,13 @@ if (c.qrImg) {
       reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
+          await syncFromCloud();
           const canvas = document.createElement('canvas');
-          const scale = img.width > 550 ? (550 / img.width) : 1;
+          const scale = img.width > 420 ? (420 / img.width) : 1;
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const slipData = canvas.toDataURL('image/jpeg', 0.65);
+          const slipData = canvas.toDataURL('image/jpeg', 0.6);
 
           const d = getCatDetails(currentCat);
           const usdt = Number(document.getElementById('usdt-input').value);
@@ -508,7 +524,6 @@ if (c.qrImg) {
 
           db.orders.push(order);
           await pushToCloud();
-          renderMyHistory(user);
 
           const bToken = db.cfg.botToken || '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
           const cId = db.cfg.chatId || '8956956503';
@@ -529,7 +544,8 @@ if (c.qrImg) {
               fd.append('chat_id', cId);
               fd.append('photo', blob, 'slip.jpg');
               fd.append('caption', msg);
-              fetch(['https://api', '.telegram.org/bot', bToken, '/sendPhoto'].join(''), { method: 'POST', body: fd });
+              const tgApi = ['https://api', '.telegram.org/bot', bToken, '/sendPhoto'].join('');
+              fetch(tgApi, { method: 'POST', body: fd });
             } catch (err) {}
           }
 
@@ -577,7 +593,6 @@ if (c.qrImg) {
       calcINR();
       document.getElementById('step3-section').classList.add('hidden');
       document.getElementById('step1-section').classList.remove('hidden');
-      refreshHistory();
     }
 
     async function checkTokenStatus() {
