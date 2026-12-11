@@ -29,7 +29,10 @@
   <div class="wrap">
     <div class="topbar">
       <div class="title">QianLink Admin Control</div>
-      <a href="index.html" style="background:#f59e0b; color:#000; padding:7px 12px; border-radius:8px; text-decoration:none; font-weight:800; font-size:13px;">Open App</a>
+      <div>
+        <button onclick="syncFromCloud(true)" style="background:#10b981; color:#000; border:none; padding:7px 10px; border-radius:8px; font-weight:800; font-size:12px; margin-right:4px;">↻ Refresh</button>
+        <a href="index.html" style="background:#f59e0b; color:#000; padding:7px 10px; border-radius:8px; text-decoration:none; font-weight:800; font-size:12px;">Open App</a>
+      </div>
     </div>
 
     <div class="box" style="border-color:#f59e0b;">
@@ -76,33 +79,64 @@
 
     <div class="box">
       <h3>5. Active Orders (Agent & Client Details)</h3>
-      <div id="orders-list" style="color:#9ca3af; font-size:13px;">No orders yet.</div>
+      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading orders...</div>
     </div>
 
     <div class="box">
-      <h3>6. All Users & Agents List</h3>
-      <input id="user-search" type="text" placeholder="Search Name, Mobile, Agent..." onkeyup="renderUsers()" />
+      <h3>6. All Users & Agents Full Details</h3>
+      <input id="user-search" type="text" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
       <div id="users-list"></div>
     </div>
   </div>
 
   <script>
-    const defaultCfg = {
-      deskOpen: true,
-      rGaming: 106, mGaming: 500,
-      rStock: 117, mStock: 1000,
-      rMix: 127, mMix: 2000,
-      rRed: 145, mRed: 2500,
-      trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
-      tgLink: 'https://t.me',
-      qrImg: ''
+    const CLOUD_URL = 'https://jsonblob.com';
+    const defaultDB = {
+      cfg: {
+        deskOpen: true,
+        rGaming: 106, mGaming: 500,
+        rStock: 117, mStock: 1000,
+        rMix: 127, mMix: 2000,
+        rRed: 145, mRed: 2500,
+        trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
+        tgLink: 'https://t.me',
+        qrImg: '',
+        adminPass: 'admin123'
+      },
+      users: [],
+      orders: []
     };
 
-    function getCfg() { return Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem('ql_cfg') || '{}')); }
-    function saveCfg(c) { localStorage.setItem('ql_cfg', JSON.stringify(c)); }
+    let db = JSON.parse(localStorage.getItem('ql_db') || JSON.stringify(defaultDB));
+
+    async function syncFromCloud(showMsg) {
+      try {
+        const res = await fetch(CLOUD_URL);
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && remote.cfg) {
+            db = Object.assign({}, defaultDB, remote);
+            localStorage.setItem('ql_db', JSON.stringify(db));
+          }
+        }
+        if (showMsg) alert('Live Data Refreshed!');
+      } catch (e) {}
+      loadAdminUI();
+    }
+
+    async function pushToCloud() {
+      localStorage.setItem('ql_db', JSON.stringify(db));
+      try {
+        await fetch(CLOUD_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(db)
+        });
+      } catch (e) {}
+    }
 
     function loadAdminUI() {
-      const c = getCfg();
+      const c = db.cfg;
       document.getElementById('r-gaming').value = c.rGaming;
       document.getElementById('m-gaming').value = c.mGaming;
       document.getElementById('r-stock').value = c.rStock;
@@ -112,7 +146,7 @@
       document.getElementById('r-red').value = c.rRed;
       document.getElementById('m-red').value = c.mRed;
       document.getElementById('trc-addr').value = c.trcAddr;
-      document.getElementById('tg-link').value = localStorage.getItem('ql_tg_link') || c.tgLink;
+      document.getElementById('tg-link').value = c.tgLink;
 
       const lbl = document.getElementById('desk-label');
       const btn = document.getElementById('desk-btn');
@@ -130,59 +164,59 @@
       renderUsers();
     }
 
-    function toggleDesk() { const c = getCfg(); c.deskOpen = !c.deskOpen; saveCfg(c); loadAdminUI(); }
+    async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushToCloud(); loadAdminUI(); }
 
-    function saveRates() {
-      const c = getCfg();
-      c.rGaming = Number(document.getElementById('r-gaming').value);
-      c.mGaming = Number(document.getElementById('m-gaming').value);
-      c.rStock = Number(document.getElementById('r-stock').value);
-      c.mStock = Number(document.getElementById('m-stock').value);
-      c.rMix = Number(document.getElementById('r-mix').value);
-      c.mMix = Number(document.getElementById('m-mix').value);
-      c.rRed = Number(document.getElementById('r-red').value);
-      c.mRed = Number(document.getElementById('m-red').value);
-      saveCfg(c);
-      alert('Rates & Limits Saved!');
+    async function saveRates() {
+      db.cfg.rGaming = Number(document.getElementById('r-gaming').value);
+      db.cfg.mGaming = Number(document.getElementById('m-gaming').value);
+      db.cfg.rStock = Number(document.getElementById('r-stock').value);
+      db.cfg.mStock = Number(document.getElementById('m-stock').value);
+      db.cfg.rMix = Number(document.getElementById('r-mix').value);
+      db.cfg.mMix = Number(document.getElementById('m-mix').value);
+      db.cfg.rRed = Number(document.getElementById('r-red').value);
+      db.cfg.mRed = Number(document.getElementById('m-red').value);
+      await pushToCloud();
+      alert('Rates & Limits Saved Live!');
     }
 
-    function saveWalletAndSupport() {
-      const c = getCfg();
-      c.trcAddr = document.getElementById('trc-addr').value.trim();
-      const tg = document.getElementById('tg-link').value.trim();
-      c.tgLink = tg;
-      saveCfg(c);
-      localStorage.setItem('ql_tg_link', tg);
-      alert('Wallet & Support Link Saved!');
+    async function saveWalletAndSupport() {
+      db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
+      db.cfg.tgLink = document.getElementById('tg-link').value.trim();
+      await pushToCloud();
+      alert('Wallet & Support Link Updated Live for All Users!');
     }
 
     function uploadQR() {
       const file = document.getElementById('qr-file').files[0];
       if (!file) return alert('Select QR image first!');
       const reader = new FileReader();
-      reader.onload = function(e) { const c = getCfg(); c.qrImg = e.target.result; saveCfg(c); loadAdminUI(); alert('QR Uploaded!'); };
+      reader.onload = async function(e) {
+        db.cfg.qrImg = e.target.result;
+        await pushToCloud();
+        loadAdminUI();
+        alert('QR Uploaded Live!');
+      };
       reader.readAsDataURL(file);
     }
 
-    function saveAdminPass() {
+    async function saveAdminPass() {
       const p = document.getElementById('new-admin-pass').value.trim();
       if (!p) return alert('Enter password');
-      localStorage.setItem('ql_admin_pass', p);
+      db.cfg.adminPass = p;
+      await pushToCloud();
       alert('Admin Password Updated!');
     }
 
     function markOrderPaid(token) {
-      const fileInput = document.getElementById('paid-file-' + token);
-      const file = fileInput && fileInput.files[0];
-      if (!file) return alert('Please upload INR Payment Slip screenshot first!');
+      const file = document.getElementById('paid-file-' + token).files[0];
+      if (!file) return alert('Upload INR Paid Slip screenshot first!');
       const reader = new FileReader();
-      reader.onload = function(e) {
-        const orders = JSON.parse(localStorage.getItem('ql_orders') || '[]');
-        const idx = orders.findIndex(o => o.token === token);
+      reader.onload = async function(e) {
+        const idx = db.orders.findIndex(o => o.token === token);
         if (idx !== -1) {
-          orders[idx].status = 'PAID';
-          orders[idx].paidSlip = e.target.result;
-          localStorage.setItem('ql_orders', JSON.stringify(orders));
+          db.orders[idx].status = 'PAID';
+          db.orders[idx].paidSlip = e.target.result;
+          await pushToCloud();
           alert('Order ' + token + ' Marked as PAID!');
           renderOrders();
         }
@@ -191,17 +225,16 @@
     }
 
     function renderOrders() {
-      const orders = JSON.parse(localStorage.getItem('ql_orders') || '[]');
       const box = document.getElementById('orders-list');
-      if (!orders.length) { box.innerHTML = 'No orders yet.'; return; }
-      box.innerHTML = orders.slice().reverse().map(o => `
+      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet.'; return; }
+      box.innerHTML = db.orders.slice().reverse().map(o => `
         <div class="card-item" style="border-color:${o.status==='PAID'?'#10b981':'#f59e0b'};">
           <div style="display:flex; justify-content:space-between;">
             <b style="color:#fbbf24;">Token: ${o.token}</b>
             <span style="font-weight:800; color:${o.status==='PAID'?'#10b981':'#f59e0b'};">${o.status}</span>
           </div>
-          <div><b>Deposited By:</b> ${o.clientName} (${o.clientPhone} / ${o.clientId})</div>
-          <div><b>Under Agent:</b> <span style="color:#38bdf8;">${o.agentInfo}</span></div>
+          <div><b>Client:</b> ${o.clientName} (${o.clientPhone} / ${o.clientId})</div>
+          <div><b>Agent Info:</b> <span style="color:#38bdf8; font-weight:800;">${o.agentInfo}</span></div>
           <div><b>Fund:</b> ${o.fundName} | <b>${o.usdt} USDT → ₹${o.inr}</b></div>
           <div><b>Bank:</b> ${o.holder} | A/C: ${o.acc} | IFSC: ${o.ifsc}</div>
           <div style="margin-top:6px;"><b>User USDT Slip:</b><img src="${o.usdtSlip}" class="slip-img" /></div>
@@ -219,20 +252,25 @@
 
     function renderUsers() {
       const q = document.getElementById('user-search').value.toLowerCase();
-      const users = JSON.parse(localStorage.getItem('ql_users') || '[]').filter(u =>
+      const list = (db.users || []).filter(u =>
         (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q) || (u.referredBy || '').toLowerCase().includes(q)
       );
       const box = document.getElementById('users-list');
-      if (!users.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents registered.</div>'; return; }
-      box.innerHTML = users.map(u => `
-        <div class="card-item">
-          <b>${u.name}</b> (${u.id}) — <span style="color:${u.role==='agent'?'#fbbf24':'#34d399'}; font-weight:800;">${u.role.toUpperCase()}</span><br/>
-          Mobile: ${u.phone} | Agent: <b>${u.referredBy || 'Direct'}</b>
+      if (!list.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents registered yet.</div>'; return; }
+      box.innerHTML = list.slice().reverse().map(u => `
+        <div class="card-item" style="border-color:${u.role==='agent'?'#fbbf24':'#10b981'};">
+          <div style="display:flex; justify-content:space-between;">
+            <b>${u.name} (${u.id})</b>
+            <span style="color:${u.role==='agent'?'#fbbf24':'#34d399'}; font-weight:900;">${u.role.toUpperCase()}</span>
+          </div>
+          <div><b>Mobile:</b> ${u.phone}</div>
+          <div><b>Password:</b> <span style="color:#f87171;">${u.pass}</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">${u.pin}</span></div>
+          <div><b>Joined Under Agent Code:</b> <b style="color:#fbbf24;">${u.referredBy || 'Direct'}</b></div>
         </div>
       `).join('');
     }
 
-    loadAdminUI();
+    syncFromCloud(false);
   </script>
 </body>
 </html>
