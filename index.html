@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QIANLINK VIP</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #040d0a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+    .brand { font-size: 26px; font-weight: 900; letter-spacing: 2px; color: #fbbf24; margin: 14px 0 20px; }
+    .card { width: 100%; max-width: 400px; background: #0a2e22; border: 1px solid #10b981; border-radius: 16px; padding: 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab { flex: 1; padding: 10px; border: none; border-radius: 8px; background: #040d0a; color: #9ca3af; font-weight: 700; cursor: pointer; }
+    .tab.active { background: #10b981; color: #000; }
+    input, select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #059669; background: #040d0a; color: #fff; font-size: 15px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #fbbf24; color: #000; font-weight: 800; font-size: 16px; cursor: pointer; }
+    .btn-green { background: #10b981; margin-top: 8px; }
+    .link-row { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13px; }
+    .link-row a { color: #fbbf24; text-decoration: none; cursor: pointer; }
+    .hidden { display: none !important; }
+    .stat-box { background: #040d0a; border: 1px solid #059669; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .tg-float { position: fixed; bottom: 22px; right: 18px; width: 56px; height: 56px; background: #0088cc; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,136,204,0.6); z-index: 9999; color: #fff; font-weight: 900; text-decoration: none; font-size: 13px; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10000; }
+  </style>
+</head>
+<body>
+  <div class="brand">QIANLINK VIP</div>
+
+  <div id="auth-section" class="card">
+    <div class="tabs">
+      <button id="tab-login" class="tab active" onclick="switchAuth('login')">Login</button>
+      <button id="tab-reg" class="tab" onclick="switchAuth('reg')">Register</button>
+    </div>
+
+    <div id="login-form">
+      <input id="login-phone" type="tel" placeholder="Mobile Number" />
+      <input id="login-pass" type="password" placeholder="Password" />
+      <button class="btn" onclick="handleLogin()">Login Now</button>
+      <div class="link-row">
+        <a onclick="openPinModal()">Forgot Password? (Use PIN)</a>
+        <a href="admin.html">Admin Panel</a>
+      </div>
+    </div>
+
+    <div id="reg-form" class="hidden">
+      <input id="reg-name" type="text" placeholder="Full Name" />
+      <input id="reg-phone" type="tel" placeholder="Mobile Number" />
+      <input id="reg-pass" type="password" placeholder="Create Password" />
+      <input id="reg-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Create 4-6 Digit Security PIN" />
+      <select id="reg-role">
+        <option value="user">Register as User</option>
+        <option value="agent">Register as Agent</option>
+      </select>
+      <input id="reg-ref" type="text" placeholder="Agent Referral Code (Optional)" />
+      <button class="btn" onclick="handleRegister()">Create Account</button>
+    </div>
+  </div>
+
+  <div id="dash-section" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div>
+        <div id="user-title" style="font-size:18px; font-weight:800; color:#fbbf24;">Welcome</div>
+        <div id="user-role-badge" style="font-size:12px; color:#34d399;">ROLE: USER</div>
+      </div>
+      <button onclick="logout()" style="background:#dc2626; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-weight:700;">Logout</button>
+    </div>
+
+    <div class="stat-box">
+      <div style="font-size:12px; color:#9ca3af;">Available Wallet Balance</div>
+      <div id="user-balance" style="font-size:26px; font-weight:900; color:#10b981;">₹0.00</div>
+    </div>
+
+    <div id="agent-box" class="stat-box hidden">
+      <div style="font-size:13px; font-weight:700; color:#fbbf24; margin-bottom:6px;">Your Agent Direct Referral Link:</div>
+      <input id="agent-link-input" type="text" readonly style="margin-bottom:8px; font-size:12px;" />
+      <button class="btn btn-green" onclick="copyAgentLink()">Copy Direct Link</button>
+    </div>
+  </div>
+
+  <div id="pin-modal" class="modal hidden">
+    <div class="card">
+      <h3 style="margin:0 0 12px; color:#fbbf24;">Reset Password via PIN</h3>
+      <input id="fp-phone" type="tel" placeholder="Registered Mobile Number" />
+      <input id="fp-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Your Security PIN" />
+      <input id="fp-newpass" type="password" placeholder="New Password" />
+      <button class="btn" onclick="resetPasswordWithPin()">Update Password</button>
+      <button class="btn" style="background:#374151; color:#fff; margin-top:8px;" onclick="closePinModal()">Cancel</button>
+    </div>
+  </div>
+
+  <a id="floating-tg" class="tg-float" href="https://t.me" target="_blank">TG</a>
+  <script>
+    const urlRef = new URLSearchParams(window.location.search).get('ref');
+    if (urlRef) localStorage.setItem('ql_ref', urlRef);
+
+    const tgLink = localStorage.getItem('ql_tg_link');
+    if (tgLink) document.getElementById('floating-tg').href = tgLink;
+
+    function switchAuth(mode) {
+      document.getElementById('login-form').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('reg-form').classList.toggle('hidden', mode !== 'reg');
+      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('tab-reg').classList.toggle('active', mode === 'reg');
+      if (mode === 'reg') document.getElementById('reg-ref').value = localStorage.getItem('ql_ref') || '';
+    }
+
+    function getUsers() { return JSON.parse(localStorage.getItem('ql_users') || '[]'); }
+    function saveUsers(list) { localStorage.setItem('ql_users', JSON.stringify(list)); }
+
+    function handleRegister() {
+      const name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const pass = document.getElementById('reg-pass').value.trim();
+      const pin = document.getElementById('reg-pin').value.trim();
+      const role = document.getElementById('reg-role').value;
+      const ref = document.getElementById('reg-ref').value.trim() || 'Direct';
+
+      if (!name || !phone || !pass || pin.length < 4) return alert('Fill all fields & 4-6 digit PIN.');
+      const users = getUsers();
+      if (users.some(u => u.phone === phone)) return alert('Mobile already registered!');
+
+      const newUser = { id: 'QL' + Math.floor(100000 + Math.random() * 900000), name, phone, pass, pin, role, referredBy: ref, balance: 0 };
+      users.push(newUser);
+      saveUsers(users);
+      localStorage.setItem('ql_current_user', JSON.stringify(newUser));
+      renderDashboard(newUser);
+    }
+
+    function handleLogin() {
+      const phone = document.getElementById('login-phone').value.trim();
+      const pass = document.getElementById('login-pass').value.trim();
+      const user = getUsers().find(u => u.phone === phone && u.pass === pass);
+      if (!user) return alert('Wrong Mobile or Password!');
+      localStorage.setItem('ql_current_user', JSON.stringify(user));
+      renderDashboard(user);
+    }
+
+    function renderDashboard(user) {
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('dash-section').classList.remove('hidden');
+      document.getElementById('user-title').textContent = user.name + ' (' + user.id + ')';
+      document.getElementById('user-role-badge').textContent = 'ROLE: ' + user.role.toUpperCase();
+      document.getElementById('user-balance').textContent = '₹' + Number(user.balance || 0).toFixed(2);
+
+      if (user.role === 'agent') {
+        document.getElementById('agent-box').classList.remove('hidden');
+        document.getElementById('agent-link-input').value = window.location.origin + window.location.pathname + '?ref=' + user.id;
+      } else {
+        document.getElementById('agent-box').classList.add('hidden');
+      }
+    }
+
+    function copyAgentLink() {
+      const val = document.getElementById('agent-link-input').value;
+      navigator.clipboard.writeText(val);
+      alert('Agent Link Copied:\n' + val);
+    }
+
+    function openPinModal() { document.getElementById('pin-modal').classList.remove('hidden'); }
+    function closePinModal() { document.getElementById('pin-modal').classList.add('hidden'); }
+
+    function resetPasswordWithPin() {
+      const phone = document.getElementById('fp-phone').value.trim();
+      const pin = document.getElementById('fp-pin').value.trim();
+      const newPass = document.getElementById('fp-newpass').value.trim();
+      const users = getUsers();
+      const idx = users.findIndex(u => u.phone === phone && u.pin === pin);
+      if (idx === -1) return alert('Wrong Mobile or Security PIN!');
+      users[idx].pass = newPass;
+      saveUsers(users);
+      alert('Password Updated!');
+      closePinModal();
+    }
+
+    function logout() { localStorage.removeItem('ql_current_user'); location.reload(); }
+
+    const saved = localStorage.getItem('ql_current_user');
+    if (saved) {
+      const p = JSON.parse(saved);
+      renderDashboard(getUsers().find(u => u.phone === p.phone) || p);
+    }
+  </script>
+</body>
+</html>
