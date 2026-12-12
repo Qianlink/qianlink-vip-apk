@@ -23,13 +23,26 @@
     .btn-red { background: #dc2626; color: #fff; }
     .card-item { background: #090d16; border: 1px solid #374151; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
     .slip-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 6px; border: 1px solid #374151; display: block; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div id="admin-lock-screen" class="wrap" style="margin-top:60px; max-width:380px;">
+    <div class="box" style="border-color:#10b981; text-align:center;">
+      <div style="font-size:24px; font-weight:900; color:#34d399; margin-bottom:6px;">🔐 QIANLINK ADMIN</div>
+      <div style="font-size:12px; color:#9ca3af; margin-bottom:16px;">Authorized Access Only • Enter Admin Password</div>
+      <input id="admin-login-pass" type="password" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+      <button id="admin-login-btn" class="btn btn-green" onclick="unlockAdmin()">Unlock Admin Panel</button>
+    </div>
+  </div>
+
+  <div id="admin-main-panel" class="wrap hidden">
     <div class="topbar">
-      <div class="title">QianLink Admin Control</div>
-      <button onclick="syncFromTelegram(true)" style="background:#10b981; color:#000; border:none; padding:8px 14px; border-radius:8px; font-weight:900; font-size:13px; cursor:pointer;">↻ Refresh Live</button>
+      <div class="title">👑 QianLink Admin</div>
+      <div style="display:flex; gap:6px;">
+        <button onclick="syncFromServer(true)" style="background:#10b981; color:#000; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;">↻ Refresh</button>
+        <button onclick="lockAdmin()" style="background:#dc2626; color:#fff; border:none; padding:8px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">Logout</button>
+      </div>
     </div>
 
     <div class="box" style="border-color:#f59e0b;">
@@ -50,19 +63,19 @@
         <div><label>Red Rate</label><input id="r-red" type="number" /></div>
         <div><label>Red Min</label><input id="m-red" type="number" /></div>
       </div>
-      <button class="btn btn-green" onclick="saveRates()">Save Rates & Limits</button>
+      <button id="btn-save-rates" class="btn btn-green" onclick="saveRates()">Save Rates & Limits</button>
     </div>
     <div class="box">
       <h3>2. Wallet, Support & Telegram Alert Bot</h3>
       <label>TRC-20 Wallet Address</label>
-      <input id="trc-addr" type="text" />
+      <input id="trc-addr" type="text" autocomplete="off" />
       <label>Telegram Support Link</label>
-      <input id="tg-link" type="url" />
+      <input id="tg-link" type="url" autocomplete="off" />
       <label>Alert Bot Token</label>
-      <input id="tg-bot-token" type="text" />
+      <input id="tg-bot-token" type="text" autocomplete="off" />
       <label>Alert Chat ID</label>
-      <input id="tg-chat-id" type="text" />
-      <button class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
+      <input id="tg-chat-id" type="text" autocomplete="off" />
+      <button id="btn-save-settings" class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
     </div>
 
     <div class="box">
@@ -73,30 +86,24 @@
     </div>
 
     <div class="box">
-      <h3>4. Change Admin Password</h3>
-      <input id="new-admin-pass" type="password" placeholder="Enter New Admin Password" />
-      <button class="btn btn-orange" onclick="saveAdminPass()">Update Password</button>
+      <h3>4. Change QIANLINK Admin Password</h3>
+      <input id="new-admin-pass" type="password" autocomplete="new-password" placeholder="Enter New Admin Password" />
+      <button id="btn-save-pass" class="btn btn-orange" onclick="saveAdminPass()">Update Password</button>
     </div>
 
     <div class="box">
-      <h3>5. Active Orders (Live from Telegram Bot)</h3>
-      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading live orders...</div>
+      <h3>5. Active Orders (Agent & Client Details)</h3>
+      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading orders...</div>
     </div>
 
     <div class="box">
       <h3>6. All Users & Agents Full Details</h3>
-      <input id="user-search" type="text" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
+      <input id="user-search" type="search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
       <div id="users-list"></div>
     </div>
   </div>
-   <script>
- 
+  <script>
     const RENDER_API = ['https://qianlink-apk', '.onrender', '.com/api/apk-db'].join('');
-
-
-    const BOT_TOKEN = '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY';
-    const CHAT_ID = '8956956503';
-    const TG_BASE = ['https://api', '.telegram.org/bot'].join('');
 
     const defaultDB = {
       cfg: {
@@ -106,11 +113,11 @@
         rMix: 127, mMix: 2000,
         rRed: 145, mRed: 2500,
         trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
-        tgLink: 'https://t.me',
-        botToken: BOT_TOKEN,
-        chatId: CHAT_ID,
+        tgLink: ['https://t', '.me/QianLinkpayments'].join(''),
+        botToken: '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY',
+        chatId: '8956956503',
         qrImg: '',
-        adminPass: 'admin123'
+        adminPass: 'QL@2026'
       },
       users: [],
       orders: []
@@ -123,7 +130,7 @@
       try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
     }
 
-    async function syncFromTelegram(showAlert) {
+    async function syncFromServer(showAlert) {
       try {
         const res = await fetch(RENDER_API + '?t=' + Date.now());
         if (res.ok) {
@@ -131,10 +138,13 @@
           if (remote && remote.cfg) {
             db = Object.assign({}, defaultDB, remote);
             db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+            if (!remote.cfg.adminPass || remote.cfg.adminPass === 'admin123') {
+              db.cfg.adminPass = 'QL@2026';
+            }
             saveLocal();
           }
         }
-        if (showAlert) alert('Live Orders & Users Synced!');
+        if (showAlert) alert('QIANLINK Live Data Synced!');
       } catch (e) {
         if (showAlert) alert('Server waking up, try again in 5 sec.');
       }
@@ -144,12 +154,39 @@
     async function pushToServer() {
       saveLocal();
       try {
-        await fetch(RENDER_API, {
+        const res = await fetch(RENDER_API, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(db)
         });
-      } catch (e) {}
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function unlockAdmin() {
+      const btn = document.getElementById('admin-login-btn');
+      const entered = document.getElementById('admin-login-pass').value.trim();
+      if (!entered) return alert('Please enter Admin Password!');
+      btn.disabled = true; btn.textContent = 'Verifying...';
+      await syncFromServer(false);
+      btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
+
+      const validPass = db.cfg.adminPass || 'QL@2026';
+      if (entered === validPass) {
+        sessionStorage.setItem('ql_admin_auth', '1');
+        document.getElementById('admin-lock-screen').classList.add('hidden');
+        document.getElementById('admin-main-panel').classList.remove('hidden');
+        loadAdminUI();
+      } else {
+        alert('❌ Wrong Password!');
+      }
+    }
+
+    function lockAdmin() {
+      sessionStorage.removeItem('ql_admin_auth');
+      location.reload();
     }
 
     function loadAdminUI() {
@@ -162,10 +199,10 @@
       document.getElementById('m-mix').value = c.mMix;
       document.getElementById('r-red').value = c.rRed;
       document.getElementById('m-red').value = c.mRed;
-      document.getElementById('trc-addr').value = c.trcAddr;
-      document.getElementById('tg-link').value = c.tgLink;
-      document.getElementById('tg-bot-token').value = c.botToken;
-      document.getElementById('tg-chat-id').value = c.chatId;
+      document.getElementById('trc-addr').value = c.trcAddr || '';
+      document.getElementById('tg-link').value = c.tgLink || '';
+      document.getElementById('tg-bot-token').value = c.botToken || '';
+      document.getElementById('tg-chat-id').value = c.chatId || '';
 
       const lbl = document.getElementById('desk-label');
       const btn = document.getElementById('desk-btn');
@@ -182,10 +219,11 @@
       renderOrders();
       renderUsers();
     }
-    async function toggleDesk() { await syncFromTelegram(false); db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
 
+    async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
     async function saveRates() {
-      await syncFromTelegram(false);
+      const btn = document.getElementById('btn-save-rates');
+      btn.disabled = true; btn.textContent = 'Saving...';
       db.cfg.rGaming = Number(document.getElementById('r-gaming').value);
       db.cfg.mGaming = Number(document.getElementById('m-gaming').value);
       db.cfg.rStock = Number(document.getElementById('r-stock').value);
@@ -194,18 +232,23 @@
       db.cfg.mMix = Number(document.getElementById('m-mix').value);
       db.cfg.rRed = Number(document.getElementById('r-red').value);
       db.cfg.mRed = Number(document.getElementById('m-red').value);
-      await pushToServer();
-      alert('Rates & Limits Saved Live!');
+      const ok = await pushToServer();
+      btn.disabled = false; btn.textContent = 'Save Rates & Limits';
+      loadAdminUI();
+      alert(ok ? '✅ Rates & Limits Saved Live!' : 'Saved locally. Click Save once more in 5 sec.');
     }
 
     async function saveWalletAndSupport() {
-      await syncFromTelegram(false);
+      const btn = document.getElementById('btn-save-settings');
+      btn.disabled = true; btn.textContent = 'Saving Settings...';
       db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
       db.cfg.tgLink = document.getElementById('tg-link').value.trim();
       db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
       db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
-      await pushToServer();
-      alert('Settings Saved Live!');
+      const ok = await pushToServer();
+      btn.disabled = false; btn.textContent = 'Save Settings';
+      loadAdminUI();
+      alert(ok ? '✅ Settings Saved Permanently!' : 'Saved locally. Click Save Settings once more in 5 sec.');
     }
 
     function uploadQR() {
@@ -215,14 +258,13 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
-          await syncFromTelegram(false);
           const canvas = document.createElement('canvas');
           canvas.width = 240; canvas.height = 240;
           canvas.getContext('2d').drawImage(img, 0, 0, 240, 240);
           db.cfg.qrImg = canvas.toDataURL('image/jpeg', 0.75);
-          await pushToServer();
+          const ok = await pushToServer();
           loadAdminUI();
-          alert('QR Uploaded Live!');
+          alert(ok ? '✅ QR Uploaded Live!' : 'QR saved locally. Click Upload QR again in 5 sec.');
         };
         img.src = e.target.result;
       };
@@ -231,11 +273,14 @@
 
     async function saveAdminPass() {
       const p = document.getElementById('new-admin-pass').value.trim();
-      if (!p) return alert('Enter password');
-      await syncFromTelegram(false);
+      if (!p) return alert('Enter new password');
+      const btn = document.getElementById('btn-save-pass');
+      btn.disabled = true; btn.textContent = 'Updating...';
       db.cfg.adminPass = p;
-      await pushToServer();
-      alert('Admin Password Updated!');
+      const ok = await pushToServer();
+      btn.disabled = false; btn.textContent = 'Update Password';
+      document.getElementById('new-admin-pass').value = '';
+      alert(ok ? '✅ QIANLINK Admin Password Updated Live!' : 'Saved locally. Click Update Password once more in 5 sec.');
     }
 
     function markOrderPaid(token) {
@@ -245,7 +290,6 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
-          await syncFromTelegram(false);
           const canvas = document.createElement('canvas');
           const scale = img.width > 420 ? (420 / img.width) : 1;
           canvas.width = img.width * scale; canvas.height = img.height * scale;
@@ -266,7 +310,7 @@
 
     function renderOrders() {
       const box = document.getElementById('orders-list');
-      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh Live.'; return; }
+      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh.'; return; }
       box.innerHTML = db.orders.slice().reverse().map(o => {
         const uSlip = o.usdtSlipUrl ? '<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="' + o.usdtSlipUrl + '" class="slip-img" /></div>' : '';
         const pBlock = o.status === 'PAID'
@@ -283,13 +327,16 @@
       );
       const box = document.getElementById('users-list');
       if (!list.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents found yet.</div>'; return; }
-     box.innerHTML = list.slice().reverse().map(u => {
-  return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#fbbf24' : '#10b981') + ';"><div style="display:flex; justify-content:space-between;"><b>' + u.name + ' (' + u.id + ')</b><span style="color:' + (u.role === 'agent' ? '#fbbf24' : '#34d399') + '; font-weight:900;">' + u.role.toUpperCase() + '</span></div><div><b>Mobile:</b> ' + u.phone + '</div><div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div><div><b>Joined Under Agent Code:</b> <b style="color:#fbbf24;">' + (u.referredBy || 'Direct') + '</b></div></div>';
-}).join('');
-
+      box.innerHTML = list.slice().reverse().map(u => {
+        return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#fbbf24' : '#10b981') + ';"><div style="display:flex; justify-content:space-between;"><b>' + u.name + ' (' + u.id + ')</b><span style="color:' + (u.role === 'agent' ? '#fbbf24' : '#34d399') + '; font-weight:900;">' + u.role.toUpperCase() + '</span></div><div><b>Mobile:</b> ' + u.phone + '</div><div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div><div><b>Joined Under Agent Code:</b> <b style="color:#fbbf24;">' + (u.referredBy || 'Direct') + '</b></div></div>';
+      }).join('');
     }
 
-    syncFromTelegram(false);
+    if (sessionStorage.getItem('ql_admin_auth') === '1') {
+      document.getElementById('admin-lock-screen').classList.add('hidden');
+      document.getElementById('admin-main-panel').classList.remove('hidden');
+      syncFromServer(false);
+    }
   </script>
 </body>
 </html>
