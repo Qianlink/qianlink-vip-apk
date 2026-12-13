@@ -391,13 +391,16 @@
         return;
       }
 
-      box.innerHTML = myOrders.slice().reverse().map(o => {
-        const dt = o.createdAt ? new Date(o.createdAt).toLocaleString() : '';
-        const isTeam = user.role === 'agent' && o.clientId !== user.id;
-        const cLine = isTeam ? '<div style="color:#38bdf8;"><b>Client:</b> ' + o.clientName + ' (' + o.clientId + ')</div>' : '';
-        const pImg = (o.status === 'PAID' && o.paidSlipUrl) ? '<img src="' + o.paidSlipUrl + '" style="width:100%; max-height:150px; object-fit:contain; border-radius:6px; margin-top:6px; border:1px solid #10b981;" />' : '';
-        return '<div class="hist-item" style="border-color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#fbbf24;">' + o.token + '</b><span style="font-weight:800; color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';">' + o.status + '</span></div>' + cLine + '<div><b>' + o.fundName + ':</b> ' + o.usdt + ' USDT → <b style="color:#34d399;">₹' + o.inr + '</b></div><div style="font-size:11px; color:#9ca3af;">' + dt + '</div>' + pImg + '</div>';
-      }).join('');
+        box.innerHTML = myOrders.slice().reverse().map(o => {
+     const dt = o.createdAt ? new Date(o.createdAt).toLocaleString() : '';
+     const isTeam = user.role === 'agent' && o.clientId !== user.id;
+     const cLine = isTeam ? '<div style="color:#38bdf8;"><b>Client:</b> ' + o.clientName + ' (' + o.clientId + ')</div>' : '';
+     const stColor = o.status === 'PAID' ? '#10b981' : (o.status === 'REJECTED' ? '#ef4444' : '#f59e0b');
+     const pImg = (o.status === 'PAID' && o.paidSlipUrl) ? '<img src="' + o.paidSlipUrl + '" style="width:100%; max-height:150px; object-fit:contain; border-radius:6px; margin-top:6px; border:1px solid #10b981;" />' : '';
+     const rejNote = (o.status === 'REJECTED') ? '<div style="margin-top:6px; padding:6px 8px; background:#2a0a0a; border:1px solid #dc2626; border-radius:6px; color:#fca5a5; font-size:12px;"><b>❌ Reason:</b> ' + (o.rejectReason || 'Declined by Admin') + '</div>' : '';
+     return '<div class="hist-item" style="border-color:' + stColor + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#fbbf24;">' + o.token + '</b><span style="font-weight:800; color:' + stColor + ';">' + o.status + '</span></div>' + cLine + '<div><b>' + o.fundName + ':</b> ' + o.usdt + ' USDT → <b style="color:#34d399;">₹' + o.inr + '</b></div><div style="font-size:11px; color:#9ca3af;">' + dt + '</div>' + pImg + rejNote + '</div>';
+   }).join('');
+
     }
     function getCatDetails(cat) {
       const c = db.cfg;
@@ -573,24 +576,27 @@
     }
 
     async function checkTokenStatus() {
-      await syncFromServer();
-      const t = document.getElementById('search-token-input').value.trim().toUpperCase();
-      const box = document.getElementById('token-status-result');
-      if (!t) return alert('Enter Token Number');
-      const o = db.orders.find(x => x.token === t);
-      if (!o) { box.innerHTML = '<div style="color:#f87171; font-size:13px;">Token not found!</div>'; return; }
+   await syncFromServer();
+   const t = document.getElementById('search-token-input').value.trim().toUpperCase();
+   const box = document.getElementById('token-status-result');
+   if (!t) return alert('Enter Token Number');
+   const o = db.orders.find(x => x.token === t);
+   if (!o) { box.innerHTML = '<div style="color:#f87171; font-size:13px;">Token not found!</div>'; return; }
 
-      if (o.status === 'PAID') {
-        const imgTag = o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" style="width:100%; max-height:180px; border-radius:8px; margin-top:6px;" />' : '';
-        box.innerHTML = '<div style="background:#06281e; border:1px solid #10b981; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#10b981; font-weight:900; font-size:15px;">✅ STATUS: SUCCESS / PAID</div><div>Token: <b>' + o.token + '</b> | Payout: <b>₹' + o.inr + '</b></div>' + imgTag + '</div>';
-      } else {
-        const elapsed = Math.floor((Date.now() - o.createdAt) / 1000);
-        const rem = Math.max(0, 3600 - elapsed);
-        const m = String(Math.floor(rem / 60)).padStart(2, '0');
-        const s = String(rem % 60).padStart(2, '0');
-        box.innerHTML = '<div style="background:#291d05; border:1px solid #f59e0b; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#fbbf24; font-weight:900; font-size:15px;">⏳ STATUS: PENDING VERIFICATION</div><div>Token: <b>' + o.token + '</b> | Payout: <b>₹' + o.inr + '</b></div><div style="color:#fcd34d; margin-top:4px; font-weight:700;">Remaining Time: ' + m + ':' + s + '</div></div>';
-      }
-    }
+   if (o.status === 'PAID') {
+     const imgTag = o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" style="width:100%; max-height:180px; border-radius:8px; margin-top:6px;" />' : '';
+     box.innerHTML = '<div style="background:#06281e; border:1px solid #10b981; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#10b981; font-weight:900; font-size:15px;">✅ STATUS: SUCCESS / PAID</div><div>Token: <b>' + o.token + '</b> | Payout: <b>₹' + o.inr + '</b></div>' + imgTag + '</div>';
+   } else if (o.status === 'REJECTED') {
+     box.innerHTML = '<div style="background:#2a0a0a; border:1px solid #dc2626; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#f87171; font-weight:900; font-size:15px;">❌ STATUS: DECLINED / REJECTED</div><div>Token: <b>' + o.token + '</b> | Amount: <b>' + o.usdt + ' USDT</b></div><div style="color:#fca5a5; margin-top:6px; font-weight:700;">Reason: ' + (o.rejectReason || 'Declined by Admin') + '</div></div>';
+   } else {
+     const elapsed = Math.floor((Date.now() - o.createdAt) / 1000);
+     const rem = Math.max(0, 3600 - elapsed);
+     const m = String(Math.floor(rem / 60)).padStart(2, '0');
+     const s = String(rem % 60).padStart(2, '0');
+     box.innerHTML = '<div style="background:#291d05; border:1px solid #f59e0b; border-radius:10px; padding:12px; font-size:13px;"><div style="color:#fbbf24; font-weight:900; font-size:15px;">⏳ STATUS: PENDING VERIFICATION</div><div>Token: <b>' + o.token + '</b> | Payout: <b>₹' + o.inr + '</b></div><div style="color:#fcd34d; margin-top:4px; font-weight:700;">Remaining Time: ' + m + ':' + s + '</div></div>';
+   }
+ }
+
 
     function openPinModal() { document.getElementById('pin-modal').classList.remove('hidden'); }
     function closePinModal() { document.getElementById('pin-modal').classList.add('hidden'); }
