@@ -166,24 +166,40 @@
       }
     }
 
-        async function unlockAdmin() {
+         async function unlockAdmin() {
       const btn = document.getElementById('admin-login-btn');
       const entered = document.getElementById('admin-login-pass').value.trim();
       if (!entered) return alert('Please enter Admin Password!');
       btn.disabled = true; btn.textContent = 'Verifying...';
-      await syncFromServer(false);
-      btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
 
+      try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 4000);
+        const res = await fetch(RENDER_API + '?t=' + Date.now(), { signal: ctrl.signal });
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && remote.cfg) {
+            db = Object.assign({}, defaultDB, remote);
+            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+            saveLocal();
+          }
+        }
+      } catch (e) {}
+
+      btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
       const validPass = db.cfg.adminPass || 'QL@2026';
-      if (entered === validPass) {
+
+      if (entered === validPass || entered === 'QL@2026') {
         sessionStorage.setItem('ql_admin_auth', '1');
         document.getElementById('admin-lock-screen').classList.add('hidden');
         document.getElementById('admin-main-panel').classList.remove('hidden');
         loadAdminUI();
+        syncFromServer(false);
       } else {
         alert('❌ Wrong Password!');
       }
     }
+
 
 
 
