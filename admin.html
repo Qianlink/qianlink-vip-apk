@@ -311,27 +311,50 @@
       reader.readAsDataURL(file);
     }
 
+      async function rejectOrder(token) {
+      const reason = document.getElementById('rej-reason-' + token).value;
+      if (!reason) return alert('Please select a Reject Reason from the dropdown first!');
+      if (!confirm('Are you sure you want to REJECT order ' + token + '?\nReason: ' + reason)) return;
+      const idx = db.orders.findIndex(o => o.token === token);
+      if (idx !== -1) {
+        db.orders[idx].status = 'REJECTED';
+        db.orders[idx].rejectReason = reason;
+        await pushToServer();
+        alert('❌ Order ' + token + ' Marked REJECTED!');
+        renderOrders();
+      }
+    }
+
     function renderOrders() {
       const box = document.getElementById('orders-list');
       if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh.'; return; }
       box.innerHTML = db.orders.slice().reverse().map(o => {
         const uSlip = o.usdtSlipUrl ? '<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="' + o.usdtSlipUrl + '" class="slip-img" /></div>' : '';
-        const pBlock = o.status === 'PAID'
-          ? '<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>'
-          : '<div style="margin-top:8px;"><label>Upload INR Paid Slip:</label><input id="paid-file-' + o.token + '" type="file" accept="image/*" /><button class="btn btn-green" onclick="markOrderPaid(\'' + o.token + '\')">Upload Slip & Mark PAID</button></div>';
-        return '<div class="card-item" style="border-color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#fbbf24;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + (o.status === 'PAID' ? '#10b981' : '#f59e0b') + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + pBlock + '</div>';
-      }).join('');
-    }
-
-    function renderUsers() {
-      const q = document.getElementById('user-search').value.toLowerCase();
-      const list = (db.users || []).filter(u =>
-        (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q) || (u.referredBy || '').toLowerCase().includes(q)
-      );
-      const box = document.getElementById('users-list');
-      if (!list.length) { box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents found yet.</div>'; return; }
-      box.innerHTML = list.slice().reverse().map(u => {
-        return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#fbbf24' : '#10b981') + ';"><div style="display:flex; justify-content:space-between;"><b>' + u.name + ' (' + u.id + ')</b><span style="color:' + (u.role === 'agent' ? '#fbbf24' : '#34d399') + '; font-weight:900;">' + u.role.toUpperCase() + '</span></div><div><b>Mobile:</b> ' + u.phone + '</div><div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div><div><b>Joined Under Agent Code:</b> <b style="color:#fbbf24;">' + (u.referredBy || 'Direct') + '</b></div></div>';
+        const stColor = o.status === 'PAID' ? '#10b981' : (o.status === 'REJECTED' ? '#ef4444' : '#f59e0b');
+        let actionBlock = '';
+        if (o.status === 'PAID') {
+          actionBlock = '<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>';
+        } else if (o.status === 'REJECTED') {
+          actionBlock = '<div style="margin-top:8px; padding:8px; background:#2a0a0a; border:1px solid #dc2626; border-radius:8px; color:#fca5a5;"><b>❌ Rejected Reason:</b> ' + (o.rejectReason || 'Declined by Admin') + '</div>';
+        } else {
+          actionBlock = '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #374151;">' +
+            '<label>Upload INR Paid Slip (To Approve):</label>' +
+            '<input id="paid-file-' + o.token + '" type="file" accept="image/*" />' +
+            '<button class="btn btn-green" onclick="markOrderPaid(\'' + o.token + '\')">✅ Upload Slip & Mark PAID</button>' +
+            '<div style="margin-top:10px;">' +
+            '<label style="color:#fca5a5;">Or Select Decline Reason:</label>' +
+            '<select id="rej-reason-' + o.token + '" style="width:100%; padding:10px; border-radius:8px; border:1px solid #dc2626; background:#090d16; color:#fff; margin-bottom:8px;">' +
+            '<option value="">-- Select Decline Reason --</option>' +
+            '<option value="Wrong / Fake Payment Slip">Wrong / Fake Payment Slip</option>' +
+            '<option value="Flash / Fake USDT Detected">Flash / Fake USDT Detected</option>' +
+            '<option value="USDT Not Received in Wallet">USDT Not Received in Wallet</option>' +
+            '<option value="Less USDT Amount Sent">Less USDT Amount Sent</option>' +
+            '<option value="Invalid Bank Account / IFSC">Invalid Bank Account / IFSC</option>' +
+            '</select>' +
+            '<button class="btn btn-red" onclick="rejectOrder(\'' + o.token + '\')">❌ Reject / Decline Order</button>' +
+            '</div></div>';
+        }
+        return '<div class="card-item" style="border-color:' + stColor + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#fbbf24;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + stColor + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + actionBlock + '</div>';
       }).join('');
     }
 
