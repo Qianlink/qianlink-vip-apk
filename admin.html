@@ -76,14 +76,14 @@
       <div class="water-card">
         <div id="wave-avail-1" class="wave"></div>
         <div id="wave-avail-2" class="wave w2"></div>
-        <div class="dt-lbl">💧 Total Available DT</div>
-        <div id="disp-avail-dt" class="dt-val">0.00 DT</div>
+        <div class="dt-lbl">💧 Total Available USDT</div>
+        <div id="disp-avail-dt" class="dt-val">0.00 USDT</div>
       </div>
       <div class="water-card gold-wave">
         <div id="wave-rcv-1" class="wave"></div>
         <div id="wave-rcv-2" class="wave w2"></div>
-        <div class="dt-lbl">⚡ Today Received DT</div>
-        <div id="disp-rcv-dt" class="dt-val">0.00 DT</div>
+        <div class="dt-lbl">⚡ Today Received USDT</div>
+        <div id="disp-rcv-dt" class="dt-val">0.00 USDT</div>
       </div>
     </div>
     <div class="box" style="border-color:#f59e0b;">
@@ -232,7 +232,7 @@
       if (!el) return;
       const diff = endVal - startVal;
       if (Math.abs(diff) < 0.01) {
-        el.textContent = endVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DT';
+        el.textContent = endVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
       } else {
         el.classList.remove('jackpot-pop');
         void el.offsetWidth;
@@ -243,7 +243,7 @@
           const p = Math.min((now - startTime) / duration, 1);
           const ease = 1 - Math.pow(1 - p, 3);
           const cur = startVal + diff * ease;
-          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DT';
+          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
           if (p < 1) requestAnimationFrame(step);
         }
         requestAnimationFrame(step);
