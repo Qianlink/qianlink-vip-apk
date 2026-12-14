@@ -6,29 +6,29 @@
   <title>QIANLINK USDT ⇄ INR PRO</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
-  <style>
+    <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: radial-gradient(circle at top, #063729 0%, #030b09 70%); color: #ffffff; min-height: 100vh; padding: 14px; display: flex; flex-direction: column; align-items: center; }
+    body { margin: 0; background: #0f0722; color: #ffffff; min-height: 100vh; padding: 14px; display: flex; flex-direction: column; align-items: center; }
     .app-wrap { width: 100%; max-width: 430px; }
-    .top-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; background: linear-gradient(135deg, #092c23, #071915); border: 1.5px solid #34d399; border-radius: 16px; padding: 13px 14px; box-shadow: 0 0 22px rgba(52, 211, 153, 0.28); }
-    .logo-txt { font-size: 21px; font-weight: 900; color: #fde047; letter-spacing: 0.7px; text-shadow: 0 0 12px rgba(253, 224, 71, 0.55); }
-    .pro-badge { background: linear-gradient(90deg, #34d399, #10b981); color: #022c22; font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 900; box-shadow: 0 0 10px rgba(52, 211, 153, 0.5); }
-    .card { background: linear-gradient(180deg, #09221c 0%, #051310 100%); border: 1.5px solid #10b981; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 0 25px rgba(16, 185, 129, 0.18); }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; background: #04120f; padding: 5px; border-radius: 12px; border: 1px solid #34d399; }
-    .tab { flex: 1; padding: 10px; border: none; border-radius: 9px; background: transparent; color: #a7f3d0; font-weight: 800; cursor: pointer; text-shadow: 0 0 6px rgba(167, 243, 208, 0.25); }
-    .tab.active { background: linear-gradient(90deg, #34d399, #10b981); color: #022c22; box-shadow: 0 0 16px rgba(52, 211, 153, 0.55); }
-    input, select { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 1.5px solid #10b981; background: #04120f; color: #ffffff; font-size: 14px; font-weight: 600; }
-    input::placeholder { color: #6ee7b7; opacity: 0.75; }
-    input:-webkit-autofill { -webkit-box-shadow: 0 0 0 30px #04120f inset !important; -webkit-text-fill-color: #ffffff !important; }
-    .btn { width: 100%; padding: 13px; border: none; border-radius: 10px; background: linear-gradient(90deg, #34d399, #10b981); color: #022c22; font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 0 16px rgba(52, 211, 153, 0.4); }
-    .btn-gold { background: linear-gradient(90deg, #fde047, #f59e0b); color: #090d16; box-shadow: 0 0 18px rgba(253, 224, 71, 0.45); }
+    .top-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; background: #190d36; border: 1.5px solid #8b5cf6; border-radius: 16px; padding: 13px 14px; box-shadow: 0 6px 20px rgba(139, 92, 246, 0.25); }
+    .logo-txt { font-size: 21px; font-weight: 900; color: #fde047; letter-spacing: 0.6px; text-shadow: 0 2px 10px rgba(253, 224, 71, 0.4); }
+    .pro-badge { background: linear-gradient(90deg, #a855f7, #7c3aed); color: #ffffff; font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 900; }
+    .card { background: #190d36; border: 1.5px solid #6d28d9; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; background: #0f0722; padding: 5px; border-radius: 12px; border: 1px solid #5b21b6; }
+    .tab { flex: 1; padding: 10px; border: none; border-radius: 9px; background: transparent; color: #ddd6fe; font-weight: 800; cursor: pointer; }
+    .tab.active { background: linear-gradient(90deg, #9333ea, #7c3aed); color: #ffffff; box-shadow: 0 4px 12px rgba(147, 51, 234, 0.45); }
+    input, select { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 1.5px solid #7c3aed; background: #0f0722; color: #ffffff; font-size: 14px; font-weight: 600; }
+    input::placeholder { color: #c4b5fd; opacity: 0.8; }
+    input:-webkit-autofill { -webkit-box-shadow: 0 0 0 30px #0f0722 inset !important; -webkit-text-fill-color: #ffffff !important; }
+    .btn { width: 100%; padding: 13px; border: none; border-radius: 10px; background: linear-gradient(90deg, #9333ea, #6d28d9); color: #ffffff; font-weight: 900; font-size: 15px; cursor: pointer; }
+    .btn-gold { background: linear-gradient(90deg, #fde047, #f59e0b); color: #0f0722; box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35); }
     .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .cat-box { background: #061c17; border: 1.5px solid #10b981; border-radius: 12px; padding: 12px; cursor: pointer; }
-    .cat-box.selected { border-color: #fde047; background: linear-gradient(135deg, #0b3328, #241f08); box-shadow: 0 0 16px rgba(253, 224, 71, 0.3); }
-    .cat-rate { font-size: 22px; font-weight: 900; color: #fde047; margin: 4px 0; text-shadow: 0 0 10px rgba(253, 224, 71, 0.45); }
-    .cat-min { font-size: 11px; color: #a7f3d0; font-weight: 800; }
-    .inr-banner { background: linear-gradient(135deg, #059669, #10b981); border: 1.5px solid #6ee7b7; border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 14px; box-shadow: 0 0 20px rgba(52, 211, 153, 0.35); }
-    .hist-item { background: #04120f; border: 1.5px solid #10b981; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+    .cat-box { background: #221247; border: 1.5px solid #6d28d9; border-radius: 12px; padding: 12px; cursor: pointer; }
+    .cat-box.selected { border-color: #fde047; background: #311966; box-shadow: 0 0 16px rgba(253, 224, 71, 0.25); }
+    .cat-rate { font-size: 22px; font-weight: 900; color: #fde047; margin: 4px 0; }
+    .cat-min { font-size: 11px; color: #ddd6fe; font-weight: 800; }
+    .inr-banner { background: linear-gradient(135deg, #6d28d9, #9333ea); border: 1.5px solid #c4b5fd; border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 14px; }
+    .hist-item { background: #0f0722; border: 1.5px solid #6d28d9; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
     .hidden { display: none !important; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
   </style>
