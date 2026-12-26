@@ -38,6 +38,9 @@
     @keyframes jPop { 0% { transform: scale(1); } 50% { transform: scale(1.18); color: #fff; } 100% { transform: scale(1); } }
     #disp-rcv-dt { display: inline-block; animation: floatBob 2.4s ease-in-out infinite; }
     @keyframes floatBob { 0%, 100% { transform: translateY(0px) rotate(0deg); } 33% { transform: translateY(-4px) rotate(-1.5deg); } 66% { transform: translateY(3px) rotate(1.5deg); } }
+    .ua-modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .ua-modal-box { background: #101a38; border: 1.5px solid #38bdf8; border-radius: 16px; width: 100%; max-width: 440px; max-height: 82vh; display: flex; flex-direction: column; padding: 14px; box-shadow: 0 12px 35px rgba(0,0,0,0.65); }
+    .ua-modal-scroll { overflow-y: auto; flex: 1; padding-right: 4px; }
   </style>
 </head>
 <body>
@@ -122,26 +125,40 @@
       <button id="btn-save-pass" class="btn btn-blue" onclick="saveAdminPass()">Update Password</button>
     </div>
     <div class="box">
-      <h3>5. Active Orders (Agent &amp; Client Details)</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">5. Active Orders</h3>
+        <button onclick="clearAllOrders()" style="background:#991b1b; color:#fff; border:1px solid #ef4444; padding:5px 9px; border-radius:6px; font-weight:800; font-size:11px; cursor:pointer;">🗑️ Clear All</button>
+      </div>
       <div id="orders-list" style="color:#93c5fd; font-size:13px;">Loading orders...</div>
     </div>
     <div class="box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">6. All Users &amp; Agents Full Details</h3>
-        <button onclick="showAllUsers()" style="background:#38bdf8; color:#000; border:none; padding:6px 10px; border-radius:6px; font-weight:800; font-size:12px; cursor:pointer;">📋 Show All</button>
+      <h3>6. Manage Users &amp; Agents</h3>
+      <div class="grid2">
+        <button id="btn-tab-users" class="btn btn-blue" onclick="openUaModal('user')">👤 All Users (0)</button>
+        <button id="btn-tab-agents" class="btn btn-gold" onclick="openUaModal('agent')">🤝 All Agents (0)</button>
       </div>
-      <input id="user-search" type="search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
-      <div id="users-list"></div>
+    </div>
+  </div>
+
+  <div id="ua-modal" class="ua-modal-bg hidden" onclick="if(event.target===this) closeUaModal()">
+    <div class="ua-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid #1e3a8a; padding-bottom:8px;">
+        <div id="ua-modal-title" style="font-size:16px; font-weight:900; color:#facc15;">👤 All Users</div>
+        <button onclick="closeUaModal()" style="background:#991b1b; color:#fff; border:none; padding:5px 10px; border-radius:8px; font-weight:900; font-size:13px; cursor:pointer;">✕ Close</button>
+      </div>
+      <input id="ua-modal-search" type="search" autocomplete="off" placeholder="Search Name, Mobile, ID..." onkeyup="renderUaModalList()" />
+      <div id="ua-modal-list" class="ua-modal-scroll"></div>
     </div>
   </div>
   <script>
     const GH_OWNER = 'Qianlink';
     const GH_REPO = 'qianlink-data';
     const GH_FILE = 'qianlink-db.json';
-    const GH_TOKEN = ['ghp_169xjYjqzt0lFvy', 'SoHho57O8GnsdK90EcTdm'].join('');
+    const GH_TOKEN = ['ghp_पहला_हिस्सा', 'दूसरा_हिस्सा'].join('');
     const GH_BASE = ['https://api', '.github', '.com/repos/'].join('');
     const GH_API = GH_BASE + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE;
     let fileSha = '';
+    let activeUaRole = 'user';
 
     const defaultDB = {
       cfg: {
@@ -325,7 +342,16 @@
         const img = document.getElementById('qr-preview');
         img.src = c.qrImg; img.style.display = 'block';
       }
-      renderOrders(); renderUsers();
+      updateUaCounts();
+      renderOrders();
+    }
+
+    function updateUaCounts() {
+      const all = db.users || [];
+      const uCount = all.filter(u => (u.role || 'user') === 'user').length;
+      const aCount = all.filter(u => u.role === 'agent').length;
+      document.getElementById('btn-tab-users').textContent = '👤 All Users (' + uCount + ')';
+      document.getElementById('btn-tab-agents').textContent = '🤝 All Agents (' + aCount + ')';
     }
 
     async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
@@ -418,6 +444,7 @@
       };
       reader.readAsDataURL(file);
     }
+
     async function rejectOrder(token) {
       const reason = document.getElementById('rej-reason-' + token).value;
       if (!reason) return alert('Please select a Reject Reason from the dropdown first!');
@@ -432,6 +459,22 @@
       }
     }
 
+    async function deleteOrder(token) {
+      if (!confirm('Delete order ' + token + ' permanently?')) return;
+      db.orders = (db.orders || []).filter(o => o.token !== token);
+      await pushToServer();
+      renderOrders();
+      alert('🗑️ Order ' + token + ' Deleted!');
+    }
+
+    async function clearAllOrders() {
+      if (!db.orders || !db.orders.length) return alert('No orders to clear.');
+      if (!confirm('Delete ALL ' + db.orders.length + ' orders permanently?')) return;
+      db.orders = [];
+      await pushToServer();
+      renderOrders();
+      alert('🗑️ All Orders Cleared!');
+    }
     function renderOrders() {
       const box = document.getElementById('orders-list');
       if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh.'; return; }
@@ -461,52 +504,63 @@
             '<button class="btn btn-red" onclick="rejectOrder(\'' + o.token + '\')">❌ Reject / Decline Order</button>' +
             '</div></div>';
         }
-        return '<div class="card-item" style="border-color:' + stColor + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#facc15;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + stColor + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + (o.bankName ? o.bankName + ' | ' : '') + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + actionBlock + '</div>';
+        return '<div class="card-item" style="border-color:' + stColor + ';"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><b style="color:#facc15;">Token: ' + o.token + '</b><div style="display:flex; align-items:center; gap:6px;"><span style="font-weight:800; color:' + stColor + ';">' + o.status + '</span><button onclick="deleteOrder(\'' + o.token + '\')" style="background:#991b1b; color:#fff; border:none; padding:3px 7px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer;">🗑️</button></div></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + (o.bankName ? o.bankName + ' | ' : '') + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + actionBlock + '</div>';
       }).join('');
     }
 
-    function showAllUsers() {
-      const inp = document.getElementById('user-search');
-      if (inp) inp.value = '';
-      renderUsers();
+    function openUaModal(role) {
+      activeUaRole = role;
+      document.getElementById('ua-modal-search').value = '';
+      document.getElementById('ua-modal-title').textContent = role === 'agent' ? '🤝 All Agents Full Details' : '👤 All Users Full Details';
+      document.getElementById('ua-modal').classList.remove('hidden');
+      renderUaModalList();
+    }
+
+    function closeUaModal() {
+      document.getElementById('ua-modal').classList.add('hidden');
     }
 
     async function deleteUser(userId, userName) {
       if (!confirm('Are you sure you want to permanently DELETE "' + userName + '" (' + userId + ')?')) return;
       db.users = (db.users || []).filter(u => u.id !== userId);
       const ok = await pushToServer();
-      renderUsers();
-      alert(ok ? '🗑️ User/Agent Deleted Permanently!' : '⚠️ Check GitHub Token in admin.html');
+      updateUaCounts();
+      renderUaModalList();
+      alert(ok ? '🗑️ Deleted Permanently!' : '⚠️ Check GitHub Token in admin.html');
     }
 
-    function renderUsers() {
-      const inp = document.getElementById('user-search');
-      const q = inp ? inp.value.trim().toLowerCase() : '';
-      const all = db.users || [];
+    function renderUaModalList() {
+      const q = (document.getElementById('ua-modal-search').value || '').trim().toLowerCase();
+      const all = (db.users || []).filter(u => (u.role || 'user') === activeUaRole);
       const list = q ? all.filter(u =>
         (u.name || '').toLowerCase().includes(q) ||
         (u.phone || '').includes(q) ||
         (u.id || '').toLowerCase().includes(q) ||
         (u.referredBy || '').toLowerCase().includes(q)
       ) : all;
-      const box = document.getElementById('users-list');
+
+      const box = document.getElementById('ua-modal-list');
       if (!list.length) {
-        box.innerHTML = '<div style="color:#93c5fd; font-size:13px;">No Users or Agents found. Click "Show All" or "Refresh".</div>';
+        box.innerHTML = '<div style="color:#93c5fd; font-size:13px; text-align:center; padding:20px;">No ' + (activeUaRole === 'agent' ? 'Agents' : 'Users') + ' found.</div>';
         return;
       }
-      box.innerHTML = '<div style="font-size:12px; color:#38bdf8; font-weight:800; margin-bottom:8px;">Showing ' + list.length + ' of ' + all.length + ' Total Accounts</div>' +
-        list.slice().reverse().map(u => {
-          return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#facc15' : '#38bdf8') + ';">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-              '<b>' + u.name + ' (' + u.id + ')</b>' +
-              '<span style="color:' + (u.role === 'agent' ? '#facc15' : '#38bdf8') + '; font-weight:900;">' + (u.role || 'user').toUpperCase() + '</span>' +
-            '</div>' +
-            '<div><b>Mobile:</b> ' + u.phone + '</div>' +
-            '<div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div>' +
-            '<div><b>Joined Under Agent Code:</b> <b style="color:#facc15;">' + (u.referredBy || 'DIRECT') + '</b></div>' +
-            '<button class="btn btn-red" style="margin-top:8px; padding:7px; font-size:12px;" onclick="deleteUser(\'' + u.id + '\', \'' + (u.name || '').replace(/'/g, '') + '\')">🗑️ Delete ' + (u.role === 'agent' ? 'Agent' : 'User') + '</button>' +
-          '</div>';
-        }).join('');
+
+      box.innerHTML = list.slice().reverse().map(u => {
+        const teamCount = activeUaRole === 'agent' ? (db.users || []).filter(x => x.referredBy === u.id).length : 0;
+        const extraLine = activeUaRole === 'agent'
+          ? '<div><b>Total Referred Clients:</b> <b style="color:#34d399;">' + teamCount + ' Clients</b></div>'
+          : '<div><b>Joined Under Agent Code:</b> <b style="color:#facc15;">' + (u.referredBy || 'DIRECT') + '</b></div>';
+        return '<div class="card-item" style="border-color:' + (activeUaRole === 'agent' ? '#facc15' : '#38bdf8') + ';">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<b>' + u.name + ' (' + u.id + ')</b>' +
+            '<span style="color:' + (activeUaRole === 'agent' ? '#facc15' : '#38bdf8') + '; font-weight:900;">' + (u.role || 'user').toUpperCase() + '</span>' +
+          '</div>' +
+          '<div><b>Mobile:</b> ' + u.phone + '</div>' +
+          '<div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div>' +
+          extraLine +
+          '<button class="btn btn-red" style="margin-top:8px; padding:7px; font-size:12px;" onclick="deleteUser(\'' + u.id + '\', \'' + (u.name || '').replace(/'/g, '') + '\')">🗑️ Delete ' + (activeUaRole === 'agent' ? 'Agent' : 'User') + '</button>' +
+        '</div>';
+      }).join('');
     }
 
     if (sessionStorage.getItem('ql_admin_auth') === '1') {
