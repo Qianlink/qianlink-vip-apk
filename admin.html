@@ -166,6 +166,37 @@
         alert('❌ Wrong Password!');
       }
     }
+    async function pushToServer() {
+      saveLocal();
+      try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 5000);
+        if (!fileSha) {
+          const chk = await fetch(GH_API + '?t=' + Date.now(), {
+            signal: ctrl.signal,
+            headers: { 'Authorization': 'token ' + GH_TOKEN }
+          });
+          if (chk.ok) { const j = await chk.json(); fileSha = j.sha || ''; }
+        }
+        const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
+        const body = { message: 'Update qianlink db', content: contentB64 };
+        if (fileSha) body.sha = fileSha;
+        const res = await fetch(GH_API, {
+          method: 'PUT',
+          signal: ctrl.signal,
+          headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (res.ok) {
+          const out = await res.json();
+          if (out.content && out.content.sha) fileSha = out.content.sha;
+          return true;
+        }
+        return false;
+      } catch (e) {
+        return false;
+      }
+    }
 
     async function confirmOpeningDT() {
       const val = Number(document.getElementById('opening-dt-input').value);
