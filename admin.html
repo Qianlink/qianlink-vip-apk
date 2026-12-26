@@ -121,9 +121,12 @@
     }
     function saveLocal() { try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {} }
 
-    async function syncFromServer(showAlert) {
+       async function syncFromServer(showAlert) {
       try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 4000);
         const res = await fetch(GH_API + '?t=' + Date.now(), {
+          signal: ctrl.signal,
           headers: { 'Authorization': 'token ' + GH_TOKEN, 'Accept': 'application/vnd.github.v3+json' }
         });
         if (res.ok) {
@@ -138,60 +141,10 @@
           }
         }
         if (showAlert) alert('✅ QIANLINK Cloud Data Synced!');
-      } catch (e) { if (showAlert) alert('Cloud Sync Ready!'); }
-      loadAdminUI();
-    }
-
-    async function pushToServer() {
-      saveLocal();
-      try {
-        if (!fileSha) {
-          const chk = await fetch(GH_API + '?t=' + Date.now(), { headers: { 'Authorization': 'token ' + GH_TOKEN } });
-          if (chk.ok) { const j = await chk.json(); fileSha = j.sha || ''; }
-        }
-        const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
-        const body = { message: 'Update qianlink db', content: contentB64 };
-        if (fileSha) body.sha = fileSha;
-        const res = await fetch(GH_API, {
-          method: 'PUT',
-          headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        if (res.ok) {
-          const out = await res.json();
-          if (out.content && out.content.sha) fileSha = out.content.sha;
-          return true;
-        }
-        return false;
-      } catch (e) { return false; }
-    }
-
-    function animateJackpot(elemId, startVal, endVal, wave1Id, wave2Id) {
-      const el = document.getElementById(elemId);
-      if (!el) return;
-      const diff = endVal - startVal;
-      if (Math.abs(diff) < 0.01) {
-        el.textContent = endVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
-      } else {
-        el.classList.remove('jackpot-pop');
-        void el.offsetWidth;
-        el.classList.add('jackpot-pop');
-        const duration = 1100;
-        const startTime = performance.now();
-        function step(now) {
-          const p = Math.min((now - startTime) / duration, 1);
-          const ease = 1 - Math.pow(1 - p, 3);
-          const cur = startVal + diff * ease;
-          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
-          if (p < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
+      } catch (e) {
+        if (showAlert) alert('Cloud Sync Ready!');
       }
-      const level = Math.min(48, Math.max(12, (endVal / 25000) * 35 + 12));
-      const w1 = document.getElementById(wave1Id);
-      const w2 = document.getElementById(wave2Id);
-      if (w1) w1.style.bottom = (-160 + level) + '%';
-      if (w2) w2.style.bottom = (-163 + level) + '%';
+      loadAdminUI();
     }
 
     async function unlockAdmin() {
@@ -199,7 +152,9 @@
       const entered = document.getElementById('admin-login-pass').value.trim();
       if (!entered) return alert('Please enter Admin Password!');
       btn.disabled = true; btn.textContent = 'Verifying...';
-      await syncFromServer(false);
+      try {
+        await syncFromServer(false);
+      } catch (e) {}
       btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
       const validPass = db.cfg.adminPass || 'QL@2026';
       if (entered === validPass || entered === 'QL@2026') {
@@ -207,7 +162,9 @@
         document.getElementById('admin-lock-screen').classList.add('hidden');
         document.getElementById('opening-dt-input').value = db.cfg.availDT || '';
         document.getElementById('opening-dt-screen').classList.remove('hidden');
-      } else { alert('❌ Wrong Password!'); }
+      } else {
+        alert('❌ Wrong Password!');
+      }
     }
 
     async function confirmOpeningDT() {
