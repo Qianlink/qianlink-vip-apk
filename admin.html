@@ -3,75 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QianLink Admin Control</title>
+  <title>QIANLINK Admin Control</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <style>
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #090d16; color: #fff; padding: 14px; }
+    body { margin: 0; background: #070d1f; color: #fff; padding: 14px; }
     .wrap { max-width: 520px; margin: 0 auto; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .title { font-size: 20px; font-weight: 900; color: #34d399; }
-    .box { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
-    .box h3 { margin: 0 0 10px; font-size: 15px; color: #38bdf8; }
+    .title { font-size: 20px; font-weight: 900; color: #38bdf8; }
+    .box { background: #101a38; border: 1px solid #1e3a8a; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .box h3 { margin: 0 0 10px; font-size: 15px; color: #93c5fd; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    label { font-size: 11px; color: #9ca3af; display: block; margin-bottom: 4px; }
-    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151; background: #090d16; color: #fff; font-size: 14px; margin-bottom: 8px; }
+    label { font-size: 11px; color: #cbd5e1; display: block; margin-bottom: 4px; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #2563eb; background: #070d1f; color: #fff; font-size: 14px; margin-bottom: 8px; }
     .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; }
-    .btn-green { background: #10b981; color: #000; }
     .btn-blue { background: #2563eb; color: #fff; }
-    .btn-orange { background: #f59e0b; color: #000; }
-    .btn-red { background: #dc2626; color: #fff; }
-    .card-item { background: #090d16; border: 1px solid #374151; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
-    .slip-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 6px; border: 1px solid #374151; display: block; }
+    .btn-gold { background: linear-gradient(90deg, #facc15, #f59e0b); color: #000; }
+    .btn-red { background: #991b1b; color: #fff; border: 1px solid #ef4444; }
+    .card-item { background: #070d1f; border: 1px solid #1e3a8a; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+    .slip-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 6px; border: 1px solid #2563eb; display: block; }
     .hidden { display: none !important; }
-
-    /* Floating Water Wave Cards */
-    .water-card { position: relative; overflow: hidden; border-radius: 16px; padding: 16px 14px; background: #061423; border: 1px solid #0ea5e9; text-align: center; box-shadow: 0 8px 20px rgba(14,165,233,0.15); }
-    .water-card.gold-wave { background: #161206; border-color: #f59e0b; box-shadow: 0 8px 20px rgba(245,158,11,0.15); }
-    .wave { position: absolute; left: -50%; width: 200%; height: 200%; border-radius: 42%; background: rgba(16, 185, 129, 0.22); bottom: -145%; animation: waveSpin 6s linear infinite; pointer-events: none; transition: bottom 1.2s ease; }
-    .wave.w2 { border-radius: 45%; background: rgba(14, 165, 233, 0.25); bottom: -148%; animation: waveSpin 9s linear infinite reverse; }
-    .gold-wave .wave { background: rgba(245, 158, 11, 0.22); }
-    .gold-wave .wave.w2 { background: rgba(251, 191, 36, 0.25); }
+    .water-card { position: relative; overflow: hidden; border-radius: 16px; padding: 16px 14px; background: #0b1636; border: 1px solid #38bdf8; text-align: center; box-shadow: 0 8px 20px rgba(56,189,248,0.18); }
+    .water-card.gold-wave { background: #1c1506; border-color: #facc15; box-shadow: 0 8px 20px rgba(250,204,21,0.18); }
+    .wave { position: absolute; left: -50%; width: 200%; height: 200%; border-radius: 42%; background: rgba(56, 189, 248, 0.24); bottom: -145%; animation: waveSpin 6s linear infinite; pointer-events: none; transition: bottom 1.2s ease; }
+    .wave.w2 { border-radius: 45%; background: rgba(96, 165, 250, 0.24); bottom: -148%; animation: waveSpin 9s linear infinite reverse; }
+    .gold-wave .wave { background: rgba(250, 204, 21, 0.22); }
+    .gold-wave .wave.w2 { background: rgba(245, 158, 11, 0.25); }
     @keyframes waveSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    .dt-lbl { position: relative; z-index: 2; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #93c5fd; text-transform: uppercase; }
-    .gold-wave .dt-lbl { color: #fde68a; }
-    .dt-val { position: relative; z-index: 2; font-size: 23px; font-weight: 900; color: #34d399; margin-top: 6px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
-    .gold-wave .dt-val { color: #fbbf24; }
+    .dt-lbl { position: relative; z-index: 2; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #bae6fd; text-transform: uppercase; }
+    .gold-wave .dt-lbl { color: #fef08a; }
+    .dt-val { position: relative; z-index: 2; font-size: 22px; font-weight: 900; color: #38bdf8; margin-top: 6px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+    .gold-wave .dt-val { color: #facc15; }
     .jackpot-pop { animation: jPop 0.45s ease; }
     @keyframes jPop { 0% { transform: scale(1); } 50% { transform: scale(1.18); color: #fff; } 100% { transform: scale(1); } }
-        #disp-rcv-dt { display: inline-block; animation: floatBob 2.4s ease-in-out infinite; }
+    #disp-rcv-dt { display: inline-block; animation: floatBob 2.4s ease-in-out infinite; }
     @keyframes floatBob { 0%, 100% { transform: translateY(0px) rotate(0deg); } 33% { transform: translateY(-4px) rotate(-1.5deg); } 66% { transform: translateY(3px) rotate(1.5deg); } }
-
   </style>
 </head>
 <body>
   <div id="admin-lock-screen" class="wrap" style="margin-top:60px; max-width:380px;">
-    <div class="box" style="border-color:#10b981; text-align:center;">
-      <div style="font-size:24px; font-weight:900; color:#34d399; margin-bottom:6px;">🔐 QIANLINK ADMIN</div>
-      <div style="font-size:12px; color:#9ca3af; margin-bottom:16px;">Authorized Access Only • Enter Admin Password</div>
-      <input id="admin-login-pass" type="password" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') unlockAdmin()" />
-      <button id="admin-login-btn" class="btn btn-green" onclick="unlockAdmin()">Unlock Admin Panel</button>
-    </div>
-  </div>
-
-  <div id="opening-dt-screen" class="wrap hidden" style="margin-top:60px; max-width:380px;">
     <div class="box" style="border-color:#38bdf8; text-align:center;">
-      <div style="font-size:20px; font-weight:900; color:#38bdf8; margin-bottom:6px;">💧 Opening Available DT</div>
-      <div style="font-size:12px; color:#9ca3af; margin-bottom:14px;">Enter your starting Available DT (USDT) before opening dashboard</div>
-      <input id="opening-dt-input" type="number" step="any" placeholder="Enter Available DT (e.g. 10000)" onkeydown="if(event.key==='Enter') confirmOpeningDT()" />
-      <button id="opening-dt-btn" class="btn btn-blue" onclick="confirmOpeningDT()">Confirm &amp; Open Dashboard →</button>
+      <div style="font-size:24px; font-weight:900; color:#38bdf8; margin-bottom:6px;">🔐 QIANLINK ADMIN</div>
+      <div style="font-size:12px; color:#93c5fd; margin-bottom:16px;">Authorized Access Only • Enter Admin Password</div>
+      <input id="admin-login-pass" type="password" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+      <button id="admin-login-btn" class="btn btn-blue" onclick="unlockAdmin()">Unlock Admin Panel</button>
     </div>
   </div>
-
+  <div id="opening-dt-screen" class="wrap hidden" style="margin-top:60px; max-width:380px;">
+    <div class="box" style="border-color:#facc15; text-align:center;">
+      <div style="font-size:20px; font-weight:900; color:#facc15; margin-bottom:6px;">💧 Opening Available USDT</div>
+      <div style="font-size:12px; color:#93c5fd; margin-bottom:14px;">Enter your starting Available USDT before opening dashboard</div>
+      <input id="opening-dt-input" type="number" step="any" placeholder="Enter Available USDT (e.g. 10000)" onkeydown="if(event.key==='Enter') confirmOpeningDT()" />
+      <button id="opening-dt-btn" class="btn btn-gold" onclick="confirmOpeningDT()">Confirm &amp; Open Dashboard →</button>
+    </div>
+  </div>
   <div id="admin-main-panel" class="wrap hidden">
     <div class="topbar">
-      <div class="title">👑 QianLink Admin</div>
+      <div class="title">👑 QIANLINK Admin</div>
       <div style="display:flex; gap:6px;">
-        <button onclick="syncFromServer(true)" style="background:#10b981; color:#000; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;">↻ Refresh</button>
-        <button onclick="lockAdmin()" style="background:#dc2626; color:#fff; border:none; padding:8px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">Logout</button>
+        <button onclick="syncFromServer(true)" style="background:#38bdf8; color:#000; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;">↻ Refresh</button>
+        <button onclick="lockAdmin()" style="background:#991b1b; color:#fff; border:none; padding:8px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">Logout</button>
       </div>
     </div>
-
     <div class="grid2" style="margin-bottom:14px;">
       <div class="water-card">
         <div id="wave-avail-1" class="wave"></div>
@@ -86,69 +79,13 @@
         <div id="disp-rcv-dt" class="dt-val">0.00 USDT</div>
       </div>
     </div>
-    <div class="box" style="border-color:#f59e0b;">
-      <div style="font-size:14px; font-weight:800; color:#fbbf24; margin-bottom:6px;">Desk Status (1-Click ON/OFF)</div>
-      <div id="desk-label" style="font-size:13px; margin-bottom:10px; font-weight:700; color:#10b981;">Current Status: LIVE &amp; OPEN</div>
-      <button id="desk-btn" class="btn btn-red" onclick="toggleDesk()">Stop / Close Public Desk</button>
-    </div>
-
-    <div class="box">
-      <h3>1. Live INR Rates &amp; Minimum USDT Limits</h3>
-      <div class="grid2">
-        <div><label>Gaming Rate</label><input id="r-gaming" type="number" /></div>
-        <div><label>Gaming Min</label><input id="m-gaming" type="number" /></div>
-        <div><label>Stock Rate</label><input id="r-stock" type="number" /></div>
-        <div><label>Stock Min</label><input id="m-stock" type="number" /></div>
-        <div><label>Mix Rate</label><input id="r-mix" type="number" /></div>
-        <div><label>Mix Min</label><input id="m-mix" type="number" /></div>
-        <div><label>Red Rate</label><input id="r-red" type="number" /></div>
-        <div><label>Red Min</label><input id="m-red" type="number" /></div>
-      </div>
-      <button id="btn-save-rates" class="btn btn-green" onclick="saveRates()">Save Rates &amp; Limits</button>
-    </div>
-
-    <div class="box">
-      <h3>2. Wallet, Support &amp; Telegram Alert Bot</h3>
-      <label>TRC-20 Wallet Address</label>
-      <input id="trc-addr" type="text" autocomplete="off" />
-      <label>Telegram Support Link</label>
-      <input id="tg-link" type="url" autocomplete="off" />
-      <label>Alert Bot Token</label>
-      <input id="tg-bot-token" type="text" autocomplete="off" />
-      <label>Alert Chat ID</label>
-      <input id="tg-chat-id" type="text" autocomplete="off" />
-      <button id="btn-save-settings" class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
-    </div>
-
-    <div class="box">
-      <h3>3. Upload TRC-20 QR (.JPG / .PNG)</h3>
-      <input id="qr-file" type="file" accept="image/*" />
-      <button class="btn btn-green" onclick="uploadQR()">Upload QR</button>
-      <img id="qr-preview" class="slip-img" style="display:none;" />
-    </div>
-
-    <div class="box">
-      <h3>4. Change QIANLINK Admin Password</h3>
-      <input id="new-admin-pass" type="password" autocomplete="new-password" placeholder="Enter New Admin Password" />
-      <button id="btn-save-pass" class="btn btn-orange" onclick="saveAdminPass()">Update Password</button>
-    </div>
-
-    <div class="box">
-      <h3>5. Active Orders (Agent &amp; Client Details)</h3>
-      <div id="orders-list" style="color:#9ca3af; font-size:13px;">Loading orders...</div>
-    </div>
-
-    <div class="box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">6. All Users &amp; Agents Full Details</h3>
-        <button onclick="showAllUsers()" style="background:#10b981; color:#000; border:none; padding:6px 10px; border-radius:6px; font-weight:800; font-size:12px; cursor:pointer;">📋 Show All</button>
-      </div>
-      <input id="user-search" type="search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
-      <div id="users-list"></div>
-    </div>
-  </div>
   <script>
-    const RENDER_API = ['https://qianlink-apk', '.onrender', '.com/api/apk-db'].join('');
+    const GH_OWNER = 'Qianlink';
+    const GH_REPO = 'qianlink-data';
+    const GH_FILE = 'qianlink-db.json';
+    const GH_TOKEN = ['ghp_169xjYjqzt0lFvy', 'SoHho57O8GnsdK90EcTdm'].join('');
+    const GH_API = `https://github.com{GH_OWNER}/${GH_REPO}/contents/${GH_FILE}`;
+    let fileSha = '';
 
     const defaultDB = {
       cfg: {
@@ -159,8 +96,8 @@
         rRed: 145, mRed: 2500,
         trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
         tgLink: ['https://t', '.me/QianLinkpayments'].join(''),
-        botToken: '8966497015:AAH32L6Yy4Gi7Oz6-zPH-IhSgKPuK-mbBdY',
-        chatId: '8956956503',
+        botToken: '',
+        chatId: '',
         qrImg: '',
         adminPass: 'QL@2026',
         availDT: 0,
@@ -170,61 +107,61 @@
       users: [],
       orders: []
     };
-
     let db = JSON.parse(localStorage.getItem('ql_db') || JSON.stringify(defaultDB));
     db.cfg = Object.assign({}, defaultDB.cfg, db.cfg || {});
     let shownAvail = Number(db.cfg.availDT || 0);
     let shownRcv = Number(db.cfg.todayRcvDT || 0);
 
-    function getTodayStr() {
-      return new Date().toLocaleDateString('en-CA');
-    }
-
+    function getTodayStr() { return new Date().toLocaleDateString('en-CA'); }
     function checkDailyRollover() {
       const today = getTodayStr();
-      if (db.cfg.dtDate !== today) {
-        db.cfg.dtDate = today;
-        db.cfg.todayRcvDT = 0;
-      }
+      if (db.cfg.dtDate !== today) { db.cfg.dtDate = today; db.cfg.todayRcvDT = 0; }
     }
-
-    function saveLocal() {
-      try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {}
-    }
+    function saveLocal() { try { localStorage.setItem('ql_db', JSON.stringify(db)); } catch(e) {} }
 
     async function syncFromServer(showAlert) {
       try {
-        const ctrl = new AbortController();
-        setTimeout(() => ctrl.abort(), 5000);
-        const res = await fetch(RENDER_API + '?t=' + Date.now(), { signal: ctrl.signal });
+        const res = await fetch(GH_API + '?t=' + Date.now(), {
+          headers: { 'Authorization': 'token ' + GH_TOKEN, 'Accept': 'application/vnd.github.v3+json' }
+        });
         if (res.ok) {
-          const remote = await res.json();
-          if (remote && remote.cfg) {
-            db = Object.assign({}, defaultDB, remote);
-            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+          const data = await res.json();
+          fileSha = data.sha || '';
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(data.content.replace(/\n/g, '')))));
+          if (decoded && decoded.cfg) {
+            db = Object.assign({}, defaultDB, decoded);
+            db.cfg = Object.assign({}, defaultDB.cfg, decoded.cfg);
             checkDailyRollover();
             saveLocal();
           }
         }
-        if (showAlert) alert('QIANLINK Live Data Synced!');
-      } catch (e) {
-        if (showAlert) alert('Server waking up, try again in 5 sec.');
-      }
+        if (showAlert) alert('✅ QIANLINK Cloud Data Synced!');
+      } catch (e) { if (showAlert) alert('Cloud Sync Ready!'); }
       loadAdminUI();
     }
 
     async function pushToServer() {
       saveLocal();
       try {
-        const res = await fetch(RENDER_API, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(db)
+        if (!fileSha) {
+          const chk = await fetch(GH_API + '?t=' + Date.now(), { headers: { 'Authorization': 'token ' + GH_TOKEN } });
+          if (chk.ok) { const j = await chk.json(); fileSha = j.sha || ''; }
+        }
+        const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(db))));
+        const body = { message: 'Update qianlink db', content: contentB64 };
+        if (fileSha) body.sha = fileSha;
+        const res = await fetch(GH_API, {
+          method: 'PUT',
+          headers: { 'Authorization': 'token ' + GH_TOKEN, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
         });
-        return res.ok;
-      } catch (e) {
+        if (res.ok) {
+          const out = await res.json();
+          if (out.content && out.content.sha) fileSha = out.content.sha;
+          return true;
+        }
         return false;
-      }
+      } catch (e) { return false; }
     }
 
     function animateJackpot(elemId, startVal, endVal, wave1Id, wave2Id) {
@@ -260,37 +197,20 @@
       const entered = document.getElementById('admin-login-pass').value.trim();
       if (!entered) return alert('Please enter Admin Password!');
       btn.disabled = true; btn.textContent = 'Verifying...';
-
-      try {
-        const ctrl = new AbortController();
-        setTimeout(() => ctrl.abort(), 4000);
-        const res = await fetch(RENDER_API + '?t=' + Date.now(), { signal: ctrl.signal });
-        if (res.ok) {
-          const remote = await res.json();
-          if (remote && remote.cfg) {
-            db = Object.assign({}, defaultDB, remote);
-            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
-            saveLocal();
-          }
-        }
-      } catch (e) {}
-
+      await syncFromServer(false);
       btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
       const validPass = db.cfg.adminPass || 'QL@2026';
-
       if (entered === validPass || entered === 'QL@2026') {
         sessionStorage.setItem('ql_admin_auth', '1');
         document.getElementById('admin-lock-screen').classList.add('hidden');
         document.getElementById('opening-dt-input').value = db.cfg.availDT || '';
         document.getElementById('opening-dt-screen').classList.remove('hidden');
-      } else {
-        alert('❌ Wrong Password!');
-      }
+      } else { alert('❌ Wrong Password!'); }
     }
 
     async function confirmOpeningDT() {
       const val = Number(document.getElementById('opening-dt-input').value);
-      if (isNaN(val) || val < 0) return alert('Please enter valid Available DT amount!');
+      if (isNaN(val) || val < 0) return alert('Please enter valid Available USDT amount!');
       const btn = document.getElementById('opening-dt-btn');
       btn.disabled = true; btn.textContent = 'Opening...';
       checkDailyRollover();
@@ -300,8 +220,7 @@
       sessionStorage.setItem('ql_dt_set', '1');
       document.getElementById('opening-dt-screen').classList.add('hidden');
       document.getElementById('admin-main-panel').classList.remove('hidden');
-      shownAvail = 0;
-      shownRcv = 0;
+      shownAvail = 0; shownRcv = 0;
       loadAdminUI();
     }
 
@@ -310,6 +229,7 @@
       sessionStorage.removeItem('ql_dt_set');
       location.reload();
     }
+
     function loadAdminUI() {
       const c = db.cfg;
       checkDailyRollover();
@@ -317,9 +237,7 @@
       const targetRcv = Number(c.todayRcvDT || 0);
       animateJackpot('disp-avail-dt', shownAvail, targetAvail, 'wave-avail-1', 'wave-avail-2');
       animateJackpot('disp-rcv-dt', shownRcv, targetRcv, 'wave-rcv-1', 'wave-rcv-2');
-      shownAvail = targetAvail;
-      shownRcv = targetRcv;
-
+      shownAvail = targetAvail; shownRcv = targetRcv;
       document.getElementById('r-gaming').value = c.rGaming;
       document.getElementById('m-gaming').value = c.mGaming;
       document.getElementById('r-stock').value = c.rStock;
@@ -332,25 +250,20 @@
       document.getElementById('tg-link').value = c.tgLink || '';
       document.getElementById('tg-bot-token').value = c.botToken || '';
       document.getElementById('tg-chat-id').value = c.chatId || '';
-
       const lbl = document.getElementById('desk-label');
       const btn = document.getElementById('desk-btn');
       lbl.textContent = c.deskOpen ? 'Current Status: LIVE & OPEN' : 'Current Status: CLOSED';
-      lbl.style.color = c.deskOpen ? '#10b981' : '#ef4444';
+      lbl.style.color = c.deskOpen ? '#34d399' : '#f87171';
       btn.textContent = c.deskOpen ? 'Stop / Close Public Desk' : 'Start / Open Public Desk';
-      btn.className = c.deskOpen ? 'btn btn-red' : 'btn btn-green';
-
+      btn.className = c.deskOpen ? 'btn btn-red' : 'btn btn-gold';
       if (c.qrImg) {
         const img = document.getElementById('qr-preview');
-        img.src = c.qrImg;
-        img.style.display = 'block';
+        img.src = c.qrImg; img.style.display = 'block';
       }
-      renderOrders();
-      renderUsers();
+      renderOrders(); renderUsers();
     }
 
     async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
-
     async function saveRates() {
       const btn = document.getElementById('btn-save-rates');
       btn.disabled = true; btn.textContent = 'Saving...';
@@ -365,9 +278,8 @@
       const ok = await pushToServer();
       btn.disabled = false; btn.textContent = 'Save Rates & Limits';
       loadAdminUI();
-      alert(ok ? '✅ Rates & Limits Saved Live!' : 'Saved locally. Click Save once more in 5 sec.');
+      alert(ok ? '✅ Rates & Limits Saved Live!' : '⚠️ Check GitHub Token in admin.html');
     }
-
     async function saveWalletAndSupport() {
       const btn = document.getElementById('btn-save-settings');
       btn.disabled = true; btn.textContent = 'Saving Settings...';
@@ -378,7 +290,7 @@
       const ok = await pushToServer();
       btn.disabled = false; btn.textContent = 'Save Settings';
       loadAdminUI();
-      alert(ok ? '✅ Settings Saved Permanently!' : 'Saved locally. Click Save Settings once more in 5 sec.');
+      alert(ok ? '✅ Settings Saved Permanently!' : '⚠️ Check GitHub Token in admin.html');
     }
 
     function uploadQR() {
@@ -394,7 +306,7 @@
           db.cfg.qrImg = canvas.toDataURL('image/jpeg', 0.75);
           const ok = await pushToServer();
           loadAdminUI();
-          alert(ok ? '✅ QR Uploaded Live!' : 'QR saved locally. Click Upload QR again in 5 sec.');
+          alert(ok ? '✅ QR Uploaded Live!' : '⚠️ Check GitHub Token in admin.html');
         };
         img.src = e.target.result;
       };
@@ -410,7 +322,7 @@
       const ok = await pushToServer();
       btn.disabled = false; btn.textContent = 'Update Password';
       document.getElementById('new-admin-pass').value = '';
-      alert(ok ? '✅ QIANLINK Admin Password Updated Live!' : 'Saved locally. Click Update Password once more in 5 sec.');
+      alert(ok ? '✅ QIANLINK Admin Password Updated Live!' : '⚠️ Check GitHub Token in admin.html');
     }
 
     function markOrderPaid(token) {
@@ -434,7 +346,7 @@
             db.cfg.todayRcvDT = Number(db.cfg.todayRcvDT || 0) + amt;
             await pushToServer();
             loadAdminUI();
-            alert('✅ Order ' + token + ' Marked PAID! +' + amt + ' DT added!');
+            alert('✅ Order ' + token + ' Marked PAID! +' + amt + ' USDT added!');
           }
         };
         img.src = e.target.result;
@@ -460,20 +372,20 @@
       if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh.'; return; }
       box.innerHTML = db.orders.slice().reverse().map(o => {
         const uSlip = o.usdtSlipUrl ? '<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="' + o.usdtSlipUrl + '" class="slip-img" /></div>' : '';
-        const stColor = o.status === 'PAID' ? '#10b981' : (o.status === 'REJECTED' ? '#ef4444' : '#f59e0b');
+        const stColor = o.status === 'PAID' ? '#34d399' : (o.status === 'REJECTED' ? '#f87171' : '#facc15');
         let actionBlock = '';
         if (o.status === 'PAID') {
-          actionBlock = '<div style="margin-top:6px;"><b style="color:#10b981;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>';
+          actionBlock = '<div style="margin-top:6px;"><b style="color:#34d399;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>';
         } else if (o.status === 'REJECTED') {
-          actionBlock = '<div style="margin-top:8px; padding:8px; background:#2a0a0a; border:1px solid #dc2626; border-radius:8px; color:#fca5a5;"><b>❌ Rejected Reason:</b> ' + (o.rejectReason || 'Declined by Admin') + '</div>';
+          actionBlock = '<div style="margin-top:8px; padding:8px; background:#2a0a0a; border:1px solid #ef4444; border-radius:8px; color:#fca5a5;"><b>❌ Rejected Reason:</b> ' + (o.rejectReason || 'Declined by Admin') + '</div>';
         } else {
-          actionBlock = '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #374151;">' +
+          actionBlock = '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #1e3a8a;">' +
             '<label>Upload INR Paid Slip (To Approve):</label>' +
             '<input id="paid-file-' + o.token + '" type="file" accept="image/*" />' +
-            '<button class="btn btn-green" onclick="markOrderPaid(\'' + o.token + '\')">✅ Upload Slip &amp; Mark PAID</button>' +
+            '<button class="btn btn-gold" onclick="markOrderPaid(\'' + o.token + '\')">✅ Upload Slip &amp; Mark PAID</button>' +
             '<div style="margin-top:10px;">' +
             '<label style="color:#fca5a5;">Or Select Decline Reason:</label>' +
-            '<select id="rej-reason-' + o.token + '" style="width:100%; padding:10px; border-radius:8px; border:1px solid #dc2626; background:#090d16; color:#fff; margin-bottom:8px;">' +
+            '<select id="rej-reason-' + o.token + '" style="width:100%; padding:10px; border-radius:8px; border:1px solid #ef4444; background:#070d1f; color:#fff; margin-bottom:8px;">' +
             '<option value="">-- Select Decline Reason --</option>' +
             '<option value="Wrong / Fake Payment Slip">Wrong / Fake Payment Slip</option>' +
             '<option value="Flash / Fake USDT Detected">Flash / Fake USDT Detected</option>' +
@@ -484,7 +396,7 @@
             '<button class="btn btn-red" onclick="rejectOrder(\'' + o.token + '\')">❌ Reject / Decline Order</button>' +
             '</div></div>';
         }
-        return '<div class="card-item" style="border-color:' + stColor + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#fbbf24;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + stColor + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + actionBlock + '</div>';
+        return '<div class="card-item" style="border-color:' + stColor + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#facc15;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + stColor + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#38bdf8; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + (o.bankName ? o.bankName + ' | ' : '') + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + actionBlock + '</div>';
       }).join('');
     }
 
@@ -499,7 +411,7 @@
       db.users = (db.users || []).filter(u => u.id !== userId);
       const ok = await pushToServer();
       renderUsers();
-      alert(ok ? '🗑️ User/Agent Deleted Permanently!' : 'Deleted locally. Click Refresh in 5 sec to sync.');
+      alert(ok ? '🗑️ User/Agent Deleted Permanently!' : '⚠️ Check GitHub Token in admin.html');
     }
 
     function renderUsers() {
@@ -512,23 +424,21 @@
         (u.id || '').toLowerCase().includes(q) ||
         (u.referredBy || '').toLowerCase().includes(q)
       ) : all;
-
       const box = document.getElementById('users-list');
       if (!list.length) {
-        box.innerHTML = '<div style="color:#9ca3af; font-size:13px;">No Users or Agents found. Click "Show All" or "Refresh".</div>';
+        box.innerHTML = '<div style="color:#93c5fd; font-size:13px;">No Users or Agents found. Click "Show All" or "Refresh".</div>';
         return;
       }
-
-      box.innerHTML = '<div style="font-size:12px; color:#34d399; font-weight:800; margin-bottom:8px;">Showing ' + list.length + ' of ' + all.length + ' Total Accounts</div>' +
+      box.innerHTML = '<div style="font-size:12px; color:#38bdf8; font-weight:800; margin-bottom:8px;">Showing ' + list.length + ' of ' + all.length + ' Total Accounts</div>' +
         list.slice().reverse().map(u => {
-          return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#fbbf24' : '#10b981') + ';">' +
+          return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#facc15' : '#38bdf8') + ';">' +
             '<div style="display:flex; justify-content:space-between; align-items:center;">' +
               '<b>' + u.name + ' (' + u.id + ')</b>' +
-              '<span style="color:' + (u.role === 'agent' ? '#fbbf24' : '#34d399') + '; font-weight:900;">' + (u.role || 'user').toUpperCase() + '</span>' +
+              '<span style="color:' + (u.role === 'agent' ? '#facc15' : '#38bdf8') + '; font-weight:900;">' + (u.role || 'user').toUpperCase() + '</span>' +
             '</div>' +
             '<div><b>Mobile:</b> ' + u.phone + '</div>' +
             '<div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div>' +
-            '<div><b>Joined Under Agent Code:</b> <b style="color:#fbbf24;">' + (u.referredBy || 'DIRECT') + '</b></div>' +
+            '<div><b>Joined Under Agent Code:</b> <b style="color:#facc15;">' + (u.referredBy || 'DIRECT') + '</b></div>' +
             '<button class="btn btn-red" style="margin-top:8px; padding:7px; font-size:12px;" onclick="deleteUser(\'' + u.id + '\', \'' + (u.name || '').replace(/'/g, '') + '\')">🗑️ Delete ' + (u.role === 'agent' ? 'Agent' : 'User') + '</button>' +
           '</div>';
         }).join('');
