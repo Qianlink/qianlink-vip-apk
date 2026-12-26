@@ -530,6 +530,8 @@
 
           const b = db.cfg.botToken;
           const c = db.cfg.chatId;
+                  const b = (db.cfg.botToken || '').trim();
+          const c = (db.cfg.chatId || '').trim();
           if (b && c) {
             const caption = '🚨 QIANLINK VIP ORDER (' + token + ')\n' +
               '👤 Client: ' + order.clientName + ' (' + order.clientPhone + ')\n' +
@@ -537,14 +539,30 @@
               '💰 ' + d.name + ': ' + usdt + ' USDT → ₹' + inr + '\n' +
               '🏦 ' + order.bankName + ' | ' + order.holder + ' | ' + order.acc + ' | ' + order.ifsc;
 
+            let sentOk = false;
             try {
-              const blob = await (await fetch(slipData)).blob();
+              const byteStr = atob(slipData.split(',')[1]);
+              const ab = new ArrayBuffer(byteStr.length);
+              const ia = new Uint8Array(ab);
+              for (let i = 0; i < byteStr.length; i++) ia[i] = byteStr.charCodeAt(i);
+              const blob = new Blob([ab], { type: 'image/jpeg' });
               const fd = new FormData();
               fd.append('chat_id', c);
               fd.append('photo', blob, 'slip.jpg');
               fd.append('caption', caption);
-              fetch(TG_BASE + b + '/sendPhoto', { method: 'POST', body: fd });
+              const tgRes = await fetch(TG_BASE + b + '/sendPhoto', { method: 'POST', body: fd });
+              if (tgRes.ok) sentOk = true;
             } catch(err) {}
+
+            if (!sentOk) {
+              try {
+                await fetch(TG_BASE + b + '/sendMessage', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ chat_id: c, text: caption })
+                });
+              } catch(e2) {}
+            }
           }
 
           document.getElementById('s3-token').textContent = token;
